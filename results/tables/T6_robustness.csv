@@ -1,0 +1,5 @@
+configuration,B1,B2,B3,B4,R1F,R1F_shuf,dRF,folds,note
+64 electrodes,18.92,5.29,1.83,0.73,14.54,13.83,0.7,6,uniform channel subsample
+32 electrodes,18.77,5.2,1.96,0.84,14.6,13.96,0.64,6,uniform channel subsample
+Gaussian noise sigma=0.5,19.01,5.24,1.79,0.72,14.79,13.8,0.99,6,on predicted word embeddings
+Gaussian noise sigma=1.0,18.82,5.1,1.67,0.64,14.53,13.58,0.96,6,on predicted word embeddings

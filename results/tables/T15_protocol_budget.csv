@@ -1,0 +1,7 @@
+fold,train_subjects,train_pairs,train_usable,val_subjects,test_rows,test_unique,bank_unique,overlap,BSLR,TSLR,support_per_subject,test_subjects
+0,8,3630,3533,2,234,107,425,0,0.0,0.0,100,ZJM|ZKH
+1,8,3653,3589,2,222,107,426,0,0.0,0.0,100,ZGW|ZKW
+2,8,3595,3517,2,236,106,425,0,0.0,0.0,100,ZDM|ZJN
+3,8,3644,3540,2,211,106,426,0,0.0,0.0,100,ZKB|ZPH
+4,8,3628,3572,2,224,106,427,0,0.0,0.0,100,ZAB|ZJS
+5,8,3568,3482,2,234,106,426,0,0.0,0.0,100,ZDN|ZMG

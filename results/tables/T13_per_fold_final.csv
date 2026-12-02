@@ -1,0 +1,13 @@
+corpus,condition,fold,R1F_nostem,R1F_nostem_delta
+ZuCo 1.0,ours_real,0,16.83,1.28
+ZuCo 1.0,ours_shuf,0,15.55,
+ZuCo 1.0,ours_real,1,14.59,1.27
+ZuCo 1.0,ours_shuf,1,13.32,
+ZuCo 1.0,ours_real,2,15.68,1.26
+ZuCo 1.0,ours_shuf,2,14.42,
+ZuCo 1.0,ours_real,3,15.28,1.30
+ZuCo 1.0,ours_shuf,3,13.98,
+ZuCo 1.0,ours_real,4,15.86,1.47
+ZuCo 1.0,ours_shuf,4,14.38,
+ZuCo 1.0,ours_real,5,16.45,1.18
+ZuCo 1.0,ours_shuf,5,15.27,

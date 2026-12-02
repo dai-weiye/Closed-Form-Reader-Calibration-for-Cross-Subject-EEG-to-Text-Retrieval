@@ -1,0 +1,6 @@
+condition,B1,B2,B3,B4,R1F,gap_R1F
+own_map_own_state,20.62,5.84,2.10,0.93,15.97,2.59
+own_map_foreign_state,18.51,4.65,1.26,0.46,14.76,1.69
+foreign_map_own_state,18.29,4.49,1.30,0.53,14.65,0.75
+foreign_map_foreign_state,18.78,4.47,1.18,0.40,14.63,0.62
+reader_mlp_calibrated_60ep,19.93,5.16,1.59,0.55,15.44,1.48

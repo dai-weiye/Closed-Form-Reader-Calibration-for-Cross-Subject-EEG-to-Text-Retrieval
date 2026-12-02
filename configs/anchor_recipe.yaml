@@ -1,0 +1,58 @@
+seed: 312
+device: auto
+grad_accum: 2
+optimizer: sgd
+scheduler_step: 1000
+scheduler_gamma: 0.1
+dataset_pickles:
+  - data/zuco/task2-NR/task2-NR-dataset.pickle
+  - data/zuco/task3-TSR/task3-TSR-dataset.pickle
+fold_manifest: data/manifests/zuco-nr-tsr-folds.json
+output_dir: outputs/anchor_recipe
+tokenizer: facebook/bart-large
+text_model: sentence-transformers/all-MiniLM-L6-v2
+text_cache: data/cache/minilm.pkl
+decoder_embedding_size: 1024
+max_len: 56
+gen_max_len: 56
+length_penalty: 1.0
+eeg_type: GD
+bands: ["_t1", "_t2", "_a1", "_a2", "_b1", "_b2", "_g1", "_g2"]
+folds: [0]
+n_test_per_fold: 2
+n_val_per_fold: 2
+max_support: 100
+calib_fraction: 0.1
+calibration_k: 10
+num_workers: 4
+batch_size: 16
+eval_batch_size: 8
+num_beams: 5
+repetition_penalty: 5.0
+stage1_epochs: 20
+stage2_epochs: 30
+stage3_epochs: 0
+lr_encoder: 0.00005
+lr_decoder: 0.00005
+stage_lr_scale:
+  "2": 0.01
+  "3": 0.01
+weight_decay: 0.0
+grad_clip: 1.0
+select_best_stage: true
+use_otsa: false
+use_ecm: false
+do_sample: false
+ot:
+  proj_dim: 256
+  eps: 0.05
+  coral_weight: 0.0
+  sinkhorn_iters: 50
+ecm:
+  rank: 8
+  num_prefix: 8
+  num_lora_layers: 2
+  max_layers: 2
+  num_heads: 8
+official_metrics: true
+no_repeat_ngram: 2

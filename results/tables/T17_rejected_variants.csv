@@ -1,0 +1,7 @@
+variant,effect,decision
+IDF weighting,"validation R1F -0.42 (ZuCo 1.0), -0.32 (ZuCo 2.0)",rejected
+MAP prior toward shared map,"raises absolute score, does not raise real-shuffle delta",rejected
+K-adaptive output blend,K=5 delta collapses to +0.01,rejected
+K-scaled prior,marginal,rejected
+subject whitening,"val +0.44, test -0.41 (ZuCo 1.0); ZuCo 2.0 test -0.06",rejected
+frequency-only pool,"val 13.33 vs 14.96; test B1 +0.14 (p=0.11), R1F -0.49",rejected

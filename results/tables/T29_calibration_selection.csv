@@ -1,0 +1,7 @@
+selection,k,bleu1,r1f,auc,nway4_acc_pct,readers,n_readers,note
+random,20,18.72,13.95,0.534,28.4,11,12,random sample
+kcenter,20,19.25,13.46,0.546,30.8,12,12,active k-center
+vocab,20,17.36,14.61,0.526,28.3,8,12,vocabulary coverage
+random,50,19.37,14.70,0.556,31.4,11,12,random sample
+kcenter,50,19.48,14.21,0.533,28.6,11,12,active k-center
+vocab,50,18.27,14.52,0.538,29.7,12,12,vocabulary coverage

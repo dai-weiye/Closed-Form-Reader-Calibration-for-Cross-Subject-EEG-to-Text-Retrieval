@@ -1,0 +1,7 @@
+step,value,unit,runs,params,note
+shared word map fit (SVD + 200x200 ridge solve),2.9,s,2.76 / 2.89 / 2.91,"76,800 (shared map)","CPU, OMP_NUM_THREADS=8, idle host"
+"per-subject calibration fit (100 sentences, 1,526 words)",10.8,ms,9.6 / 10.8 / 10.9,"76,800 (subject map)","CPU, includes support text embedding"
+"per-sentence inference (20 words, 425 candidates)",11.0,ms,10.53 / 12.76 / 11.00,,CPU
+adapted parameters (shared + subject maps),153600,params,,,"closed form, no gradient training"
+total parameters including PCA basis,321600,params,,,vs ~1.4e8 for EEG2Text
+reference: default BLAS threads (128 cores),,,12.6 s / 21.9 ms / 95.0 ms,,"thread oversubscription; measurement artifact, not the method"

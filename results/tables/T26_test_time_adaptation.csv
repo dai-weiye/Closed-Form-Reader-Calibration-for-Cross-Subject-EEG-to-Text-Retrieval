@@ -1,0 +1,9 @@
+condition,bleu1,bleu2,bleu3,bleu4,r1f,gap_r1f,auc,nway4_acc_pct,note
+support shared,17.66,4.43,1.43,0.58,13.01,-0.01,0.505,25.1,K=0
+EA shared,18.32,4.46,1.07,0.39,14.28,0.04,,,support statistics
+CORAL shared,17.82,4.22,1.24,0.55,13.73,0.04,,,support statistics
+support reader K=100,20.13,5.35,1.67,0.63,15.11,1.94,0.553,31.2,
+EA reader,19.81,4.82,1.38,0.48,15.82,1.08,,,support statistics
+CORAL reader,18.17,4.60,1.53,0.56,13.59,1.07,,,support statistics
+test-time shared,18.07,4.19,1.20,0.40,12.84,0.61,0.504,26.0,unlabelled test whitening
+test-time reader,20.79,5.99,2.32,1.18,15.94,2.63,0.592,35.9,unlabelled test whitening + support map

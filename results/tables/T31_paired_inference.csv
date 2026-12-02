@@ -1,0 +1,5 @@
+endpoint,mean,ci_lo,ci_hi,comparison,delta,delta_ci_lo,delta_ci_hi,positive,n_readers
+AUC,0.583,0.565,0.603,full_vs_K0,0.076,0.051,0.102,12,12
+4-way,34.5,32.4,36.6,full_vs_K0,8.1,4.9,11.3,11,12
+AUC,0.583,0.565,0.603,full_vs_K50,0.027,0.001,0.055,9,12
+4-way,34.5,32.4,36.6,full_vs_K50,3.1,-0.2,6.3,8,12

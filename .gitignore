@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.DS_Store
+
+# Raw and prepared EEG are not redistributed.
+data/raw/
+data/zuco/
+data/zuco2/
+data/cache/
+*.pickle
+*.pkl
+
+# Large experiment outputs; the curated artifacts are in results/.
+outputs/
+*.log
+
+# Local paper files are not part of the code release.
+drafts/
+*.pdf
+*.aux
+*.bbl
+*.blg
+*.out

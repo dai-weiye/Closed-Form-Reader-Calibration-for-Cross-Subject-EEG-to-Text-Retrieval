@@ -1,0 +1,7 @@
+condition,B1,B2,B3,B4,R1F,note
+real EEG (full calibration),20.62,5.84,2.10,0.93,15.97,six-fold mean
+shuffled EEG,17.83,4.21,1.13,0.42,13.38,global donor shuffle
+shuffled EEG (length-matched),19.65,4.97,1.71,0.78,14.66,donor matched on retained word count
+fully shared ridge,17.66,4.43,1.43,0.58,13.01,pooled map; no reader state
+wrong-subject calibration,18.29,4.49,1.30,0.53,14.65,foreign map with own state
+oracle text,25.83,12.05,7.22,5.08,22.38,reference-assisted ceiling

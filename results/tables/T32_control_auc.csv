@@ -1,0 +1,7 @@
+condition,bleu1,r1f,auc,nway4_acc_pct,readers,n_readers,note
+real EEG,20.62,15.97,0.584,34.6,12,12,full calibration
+K=0 normalization,17.87,12.69,0.507,26.4,8,12,shared map
+K=50,19.37,14.70,0.556,31.4,11,12,50-sentence map
+wrong-subject map,18.29,14.65,0.515,26.7,8,12,foreign map own state
+both rotated,18.78,14.63,0.493,25.3,5,12,foreign map foreign state
+random bank,14.67,14.68,0.537,28.2,10,12,2000 random sentences

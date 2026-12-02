@@ -1,0 +1,185 @@
+{
+  "summary": {
+    "tag": "_shufglobal",
+    "split": "test",
+    "rows": 1329,
+    "mean_r1": 0.14770574027343006,
+    "mean_sem": 0.15088893227990968,
+    "corr_sem_r1": 0.32966549892918556,
+    "corr_neglen_r1": 0.09735087213354653,
+    "n_r1_ge_0.5": 0,
+    "n_r1_le_0.1": 382,
+    "mean_sem_ok": null,
+    "mean_sem_bad": 0.12297421465968586,
+    "mean_lendiff_ok": null,
+    "mean_lendiff_bad": 8.863874345549739
+  },
+  "best": [
+    {
+      "fold": 0,
+      "subject": "ZKH",
+      "pred": "Bush is a lifelong member of the Republican Party and was a businessman in both the oil and professional sports industries.",
+      "ref": "He is a member of the Labour Party.",
+      "sem": 0.3671,
+      "r1": 0.4138,
+      "r1_plain": 0.4138,
+      "len_diff": 13
+    },
+    {
+      "fold": 1,
+      "subject": "ZKW",
+      "pred": "In 1940, he officially changed his name to David Joseph Manners and became a naturalized citizen of the United States.",
+      "ref": "He was also a fan of hockey and was inducted into the United States Hockey Hall of Fame in 1993.",
+      "sem": 0.2112,
+      "r1": 0.4,
+      "r1_plain": 0.4,
+      "len_diff": 0
+    },
+    {
+      "fold": 4,
+      "subject": "ZAB",
+      "pred": "In 1952 he was elected to the U.S. Senate (Republican, Connecticut), defeating Abraham Ribicoff for the vacancy caused by the death of James O'Brien McMahon.",
+      "ref": "Ball however was elected to the Senate for the same seat in 1942.",
+      "sem": 0.3859,
+      "r1": 0.4,
+      "r1_plain": 0.4,
+      "len_diff": 12
+    },
+    {
+      "fold": 1,
+      "subject": "ZGW",
+      "pred": "Dole graduated from High School in the spring of 1941, and enrolled at the University of Kansas the following Autumn.",
+      "ref": "Marvin graduated from Woodberry Forest School in 1975, and spent most summers and holidays at the sprawling family estate, the Bush Compound.",
+      "sem": 0.385,
+      "r1": 0.381,
+      "r1_plain": 0.381,
+      "len_diff": 2
+    }
+  ],
+  "worst": [
+    {
+      "fold": 0,
+      "subject": "ZJM",
+      "pred": "Clooney's first recordings, in May of 1946 were for Columbia Records as a singer with the big band of Tony Pastor.",
+      "ref": "He was married to actress Kim Basinger from 1993 to 2002.",
+      "sem": 0.1741,
+      "r1": 0.0,
+      "r1_plain": 0.0,
+      "len_diff": 10
+    },
+    {
+      "fold": 0,
+      "subject": "ZJM",
+      "pred": "Erich Honecker (25 August 1912 - 29 May 1994) was a German Communist politician who led East Germany from 1971 until 1989.",
+      "ref": "Hindman died in Baltimore, Maryland and is buried in St. Paul\ufffds Burial Ground there.",
+      "sem": 0.1003,
+      "r1": 0.0,
+      "r1_plain": 0.0,
+      "len_diff": 8
+    },
+    {
+      "fold": 0,
+      "subject": "ZJM",
+      "pred": "President Clinton awarded him the Presidential Medal of Freedom in early 1997 for his service in the military and his political career.",
+      "ref": "(Winthrop's daughter, Rosemary Isabel Forbes, was Kerry's mother.)",
+      "sem": 0.1719,
+      "r1": 0.0,
+      "r1_plain": 0.0,
+      "len_diff": 14
+    },
+    {
+      "fold": 0,
+      "subject": "ZJM",
+      "pred": "In 1991 he was awarded the Presidential Medal of Freedom for \"preserving America's defenses at a time of great change around the world.\"",
+      "ref": "Her works include Cold Comfort Farm.",
+      "sem": -0.0488,
+      "r1": 0.0,
+      "r1_plain": 0.0,
+      "len_diff": 17
+    }
+  ],
+  "semantic_failures": [
+    {
+      "fold": 1,
+      "subject": "ZKW",
+      "pred": "In 1894, following the failure of Hermann's electrochemical business, the Einsteins moved from Munich to Pavia, Italy (near Milan).",
+      "ref": "Within two years he had left Kulenkamp and become an assistant at Lilienthal Observatory near Bremen, Germany.",
+      "sem": 0.4073,
+      "r1": 0.0541,
+      "r1_plain": 0.0541,
+      "len_diff": 2
+    },
+    {
+      "fold": 4,
+      "subject": "ZAB",
+      "pred": "His fourth wife was Elaine Barrie (nee Elaine Jacobs, 1916-2003), an actress; they married on November 9, 1936 and divorced in 1940.",
+      "ref": "He is married to singer Chynna Phillips.",
+      "sem": 0.3724,
+      "r1": 0.0667,
+      "r1_plain": 0.0667,
+      "len_diff": 15
+    },
+    {
+      "fold": 4,
+      "subject": "ZAB",
+      "pred": "Erich Honecker (25 August 1912 - 29 May 1994) was a German Communist politician who led East Germany from 1971 until 1989.",
+      "ref": "His parents were both members of the Nazi party.",
+      "sem": 0.3707,
+      "r1": 0.0,
+      "r1_plain": 0.0,
+      "len_diff": 13
+    },
+    {
+      "fold": 1,
+      "subject": "ZKW",
+      "pred": "Ulysses S. Grant (April 27, 1822 - July 23, 1885) was the 18th President of the United States (1869 - 1877).",
+      "ref": "Dr. Benjamin Franklin (January 17, 1706 - April 17, 1790) was an American publisher, journalist, author, philanthropist, abolitionist, public servant, statesman, scientist, librarian, diplomat, poet, musician, philosopher, economist, and inventor.",
+      "sem": 0.3322,
+      "r1": 0.0833,
+      "r1_plain": 0.0833,
+      "len_diff": 9
+    }
+  ],
+  "length_only_failures": [
+    {
+      "fold": 0,
+      "subject": "ZJM",
+      "pred": "She later moved yet further from her Boston-based persecutors, to what is now The Bronx in northern New York City.",
+      "ref": "He was also given a small part in Star Trek III: The Search for Spock as the Excelsior helm officer.",
+      "sem": 0.0275,
+      "r1": 0.0976,
+      "r1_plain": 0.0976,
+      "len_diff": 0
+    },
+    {
+      "fold": 0,
+      "subject": "ZKH",
+      "pred": "Jorge Amado de Faria (August 10, 1912 - August 6, 2001) was a Brazilian writer of the Modernist school.",
+      "ref": "He received an A.B. degree in 1938 and a Juris Doctor (J.D.) degree in 1941, both from Harvard University.",
+      "sem": 0.0756,
+      "r1": 0.0513,
+      "r1_plain": 0.0513,
+      "len_diff": 0
+    },
+    {
+      "fold": 1,
+      "subject": "ZGW",
+      "pred": "Frank Charles Carlucci III (born October 18, 1930) was a government official in the United States, associated with the Republican Party.",
+      "ref": "Three U.S. Presidents (Franklin D. Roosevelt and both Bushes - George H. W. Bush and George W. Bush) are her descendants.",
+      "sem": 0.1896,
+      "r1": 0.0,
+      "r1_plain": 0.0,
+      "len_diff": 0
+    },
+    {
+      "fold": 1,
+      "subject": "ZGW",
+      "pred": "On 29 January 1839, Darwin married his cousin Emma Wedgwood at Maer in an Anglican ceremony arranged to also suit the Unitarians.",
+      "ref": "During this time, he was prescribed Ritalin for hyperactivity; years later, his wife Courtney Love blamed Ritalin for his addiction to heroin.",
+      "sem": 0.0269,
+      "r1": 0.0909,
+      "r1_plain": 0.0909,
+      "len_diff": 0
+    }
+  ]
+}

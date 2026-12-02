@@ -1,0 +1,10 @@
+This project includes preprocessing code adapted from
+NeuSpeech/EEG-To-Text (MIT License).
+
+ZuCo 1.0 and ZuCo 2.0 are public datasets distributed under their original
+OSF terms. This repository redistributes only derived split manifests and
+sentence inventories; no raw EEG recordings are included.
+
+`data/ext_brown2k.txt` contains 2,000 sentences sampled from the Brown corpus
+via NLTK. `data/scrambled_bank2k.txt` is a synthetic random unigram/length
+control bank generated from the ZuCo 1.0 training vocabulary.

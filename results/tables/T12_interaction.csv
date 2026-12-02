@@ -1,0 +1,7 @@
+comparison,delta_pp,ci_lo,ci_hi,p,rank_biserial,dz,n_subjects
+shared map real-shuffled (R1F),-0.06,-0.47,0.41,0.9697,-0.026,-0.05,12
+calibrated real-shuffled (R1F),0.84,0.46,1.25,0.002441,0.923,1.16,12
+interaction R1F,0.9,0.21,1.55,0.03418,0.692,0.72,12
+shared map real-shuffled (B1),-0.06,-0.34,0.23,0.5693,-0.205,-0.11,12
+calibrated real-shuffled (B1),0.72,0.39,1.06,0.003418,0.897,1.17,12
+interaction B1,0.79,0.27,1.28,0.02686,0.718,0.85,12

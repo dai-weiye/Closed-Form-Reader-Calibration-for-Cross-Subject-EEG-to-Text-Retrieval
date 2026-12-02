@@ -1,0 +1,4 @@
+endpoint,delta_pp,delta,row_ci_lo,row_ci_hi,subj_ci_lo,subj_ci_hi,p,holm_p,n_subjects
+ROUGE-1 F,0.98,,0.47,1.52,0.53,1.45,0.003365,0.003365,18
+BLEU-1,1.98,,1.53,2.40,1.65,2.32,7.629e-06,1.526e-05,18
+semantic cosine,,0.0192,0.0104,0.0274,0.0126,0.0260,0.0001068,,18

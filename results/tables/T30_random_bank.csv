@@ -1,0 +1,3 @@
+bank,bleu1,r1f,auc,nway4_acc_pct,readers,n_readers,note
+real training bank,20.62,15.97,0.584,34.6,12,12,425-427 candidates
+random unigram/length bank,14.67,14.68,0.537,28.2,10,12,2000 semantically random sentences

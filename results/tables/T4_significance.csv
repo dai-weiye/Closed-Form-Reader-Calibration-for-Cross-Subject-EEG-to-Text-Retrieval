@@ -1,0 +1,4 @@
+endpoint,delta_pp,delta,row_ci_lo,row_ci_hi,subj_ci_lo,subj_ci_hi,wilcoxon_W,p,holm_p,rank_biserial,dz,n_subjects,note
+ROUGE-1 F (row-level),0.84,,0.38,1.3,0.46,1.23,3.0,0.002441,0.004883,0.923,1.16,12,"co-primary; sign-flip band [-0.61,+0.59]"
+BLEU-1 (row-level),0.72,,0.34,1.08,0.41,1.03,4.0,0.003418,0.003418,0.897,1.17,12,"co-primary; sign-flip band [-0.53,+0.50]"
+semantic cosine (row-level),,0.0242,0.0172,0.0313,0.0172,0.0316,0.0,0.0004883,,,,12,not corrected (secondary)

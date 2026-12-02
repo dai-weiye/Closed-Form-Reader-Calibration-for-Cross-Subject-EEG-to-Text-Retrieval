@@ -1,0 +1,12 @@
+torch>=2.0
+transformers>=4.40,<4.50
+numpy
+scipy
+h5py
+PyYAML
+sacrebleu
+rouge-score
+nltk
+matplotlib
+tqdm
+pytest
