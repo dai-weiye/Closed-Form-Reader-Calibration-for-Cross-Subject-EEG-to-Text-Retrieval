@@ -218,9 +218,9 @@ that control is +0.047 AUC / +6.4 points four-way.
 ## Citation
 
 ```bibtex
-@inproceedings{dai2027reader,
+@inproceedings{anon2027reader,
   title     = {Closed-Form Reader Calibration for Cross-Subject EEG-to-Text Retrieval},
-  author    = {Dai, Weiye},
+  author    = {Anonymous},
   booktitle = {ACL ARR},
   year      = {2027}
 }

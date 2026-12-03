@@ -2,9 +2,7 @@ cff-version: 1.2.0
 message: "If you use this code, please cite the paper."
 title: "Closed-Form Reader Calibration for Cross-Subject EEG-to-Text Retrieval"
 authors:
-  - family-names: "Dai"
-    given-names: "Weiye"
+  - name: "Anonymous"
 year: 2027
 type: software
 license: MIT
-repository-code: "https://github.com/dai-weiye/Closed-Form-Reader-Calibration-for-Cross-Subject-EEG-to-Text-Retrieval"
