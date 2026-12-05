@@ -1,10 +1,16 @@
 panel,configuration,auc,nway4_acc_pct,nway4_gain_pp,nway4_readers_above_chance,n_readers,r1f,delta_r1f,note
+zuco1,fusion_alpha05_full,0.558,31.6,6.6,12,12,18.41,2.49,shortlist; alpha .5 beta .85 omega .3 lambda .6
+zuco1,union_pool_alpha05_full,0.584,34.8,9.8,12,12,19.35,2.48,top-50 union of five streams
+zuco1,fusion_alpha0_full,0.584,34.2,9.2,12,12,16.45,2.59,no support prior
+zuco1,fusion_support_disjoint,0.548,31.0,6.0,12,12,18.21,2.15,bank_255_257
+zuco1,length_prior,0.495,24.3,-0.7,0,12,17.72,0.0,no EEG
+zuco1,full,0.584,34.6,9.6,12,12,15.97,2.59,length_matched_gap_1.29
+zuco1,support_disjoint_full,0.583,34.7,9.7,12,12,15.34,2.17,bank_255_257
 zuco1,fully_shared,0.496,25.1,0.1,7,12,13.01,-0.01,no_reader_state
 zuco1,k0_shared_map_reader_state,0.507,26.4,1.4,8,12,12.69,0.68,
 zuco1,k10,0.536,29.1,4.1,,12,13.49,1.16,
-zuco1,k50,0.556,31.4,6.4,,12,14.70,1.12,
+zuco1,k50,0.556,31.4,6.4,,12,14.7,1.12,
 zuco1,k100,0.553,31.2,6.2,,12,15.11,1.94,
-zuco1,full,0.584,34.6,9.6,12,12,15.97,2.59,length_matched_gap_1.29
-zuco1,support_disjoint_full,0.583,34.9,9.9,12,12,15.34,2.17,bank_255_257
-zuco2,full_recipe,0.541,28.7,3.7,15,18,13.59,0.98,
-zuco2,map_only,0.520,27.0,2.0,,18,12.85,0.25,
+zuco2,fusion_full,0.56,31.5,6.5,18,18,15.66,1.12,
+zuco2,full_recipe,0.541,28.7,3.7,17,18,13.59,0.98,
+zuco2,map_only,0.52,27.0,2.0,,18,12.85,0.25,

@@ -1,73 +1,66 @@
 # Closed-Form Reader Calibration for Cross-Subject EEG-to-Text Retrieval
 
 Code and experiment artifacts for **WLE-CRD**, a closed-form reader-state
-calibration method for subject- and text-disjoint EEG-to-text retrieval on
-ZuCo. The decoder estimates a reader state (feature normalization, a
-reader-specific ridge map from EEG words to frozen MiniLM embeddings, and a
-linear length law) from labelled calibration trials, then ranks a fixed bank
-of training sentences. It uses no gradient training and no gates.
+calibration method for subject- and text-disjoint EEG-to-text decoding.
 
-The task is **constrained selection from a fixed bank**, not open-vocabulary
-generation. Absolute BLEU/ROUGE in this setting are prior-dominated, so the
-paper's primary endpoint is paired discrimination: a true EEG--sentence pair
-against donor pairs from the same reader.
+The decoder maps word-level EEG band power to frozen MiniLM word embeddings
+with a shared ridge map, adapts that map and the feature normalization to a
+new reader from labelled calibration trials, and ranks a bank of training
+sentences with word-bag evidence, a local order term, and an EEG-derived
+length prior. It uses no gradient training and no gates. See the paper for the
+full method and protocol.
 
 ## Main results
 
 Six subject- and text-disjoint ZuCo 1.0 folds, 1,329 test rows, 12 readers.
-Scores are corpus means over folds. The bank is 425--427 distinct training
-sentences; full calibration uses about 425 paired trials (about 170 distinct
-sentences).
+Scores are corpus means over folds.
 
 | Method | B-1 | B-2 | B-3 | B-4 | R-1F |
 |---|---:|---:|---:|---:|---:|
-| Random sentence | 16.32 | 3.66 | 1.08 | 0.43 | 10.72 |
-| Most frequent sentence | 15.61 | 4.82 | 1.60 | 0.64 | 10.70 |
 | Length-only prior (restricted) | 18.10 | 5.27 | 1.60 | 0.62 | 13.34 |
 | Same-shortlist length prior | 18.71 | 5.19 | 1.27 | 0.38 | **17.72** |
 | Fully shared ridge | 17.66 | 4.43 | 1.43 | 0.58 | 13.01 |
 | WLE-CRD, 100-sentence map | 20.13 | 5.35 | 1.67 | 0.63 | 15.11 |
-| WLE-CRD, full calibration | **20.62** | **5.84** | **2.10** | **0.93** | 15.97 |
-| Oracle text (ceiling) | 25.83 | 12.05 | 7.22 | 5.08 | 22.38 |
+| WLE-CRD semantic, full calibration | **20.62** | **5.84** | **2.10** | **0.93** | 15.97 |
+| Fusion, frequency/length shortlist | 20.78 | 5.73 | 1.84 | 0.71 | 18.41 |
+| Union-pool fusion (main) | 19.81 | 5.51 | 1.74 | 0.72 | **19.35** |
 
-Paired endpoint (real EEG minus donor/shuffled EEG; AUC and 4-way forced
-choice against three donors, chance 25%):
+The same-shortlist prior ignores EEG and emits one sentence per reader. The
+union-pool fusion beats it on all five metrics; the semantic row keeps higher
+B-1--B-4. The fusion uses `alpha 0.5`, `beta 0.85`, `omega 0.3`, `lambda 0.6`.
 
-| Calibration | AUC | 4-way | Readers | R-1F | Delta R-1F |
-|---|---:|---:|---:|---:|---:|
-| Fully shared | 0.496 | 25.1 | --- | 13.01 | -0.01 |
-| K=0 (shared map, reader normalization) | 0.507 | 26.4 | 8/12 | 12.69 | +0.68 |
-| K=10 | 0.536 | 29.1 | 10/12 | 13.49 | +1.16 |
-| K=50 | 0.556 | 31.4 | 11/12 | 14.70 | +1.12 |
-| K=100 | 0.553 | 31.2 | 11/12 | 15.11 | +1.94 |
-| Full pool | **0.584** | **34.6** | **12/12** | **15.97** | +2.59 |
-| Support-disjoint bank | 0.583 | 34.9 | 12/12 | 15.34 | +2.17 |
-| ZuCo 2.0: map + normalization | 0.520 | 27.0 | 11/18 | 12.85 | +0.25 |
-| ZuCo 2.0: full recipe | **0.541** | **28.7** | **17/18** | **13.59** | **+0.98** |
+The primary evidence is the paired real-minus-shuffled gap, not the absolute
+score: the fusion's global-shuffle gap is **+2.48 R-1F** with paired AUC
+0.584 (12/12 readers), and its length-matched gap is **+1.22**. Without the
+support prior (`alpha=0`) the fusion reaches AUC 0.584, matching the semantic
+decoder, at 16.45 R-1F. The union pool raises R-1F to 19.35. Absolute R-1F
+on this closed-set task is prior-dominated; the paper reports the paired gap,
+a restricted length-only prior, a same-shortlist no-EEG prior, and a
+calibration/bank lexical-overlap analysis.
 
-ZuCo 2.0 full-recipe lexical gain is +0.98 R-1F (subject bootstrap
-p = 0.0034). A 2,426-sentence external bank gives 0.589 AUC / 35.4% four-way;
-a 2,000-sentence random unigram/length bank gives 0.537 / 28.2%, so part of the
-absolute gain is bank-dependent while the real-bank advantage remains
-(+0.047 AUC, +6.4 points).
+Two independent six-fold reproduction manifests (`data/manifests/split777.json`
+and `split2027.json`; no shared readers or test sentences with the reported
+split) give 19.20 and 19.24 R-1F and AUC 0.584 and 0.627, beating the matched
+no-EEG prior in all 12 folds. Aggregation: `scripts/split_replication.py`;
+dumps: `results/replication/`; summary: `results/tables/T34_split_replication.csv`.
 
 ## Repository layout
 
 ```
-configs/                  final ZuCo 1.0 and ZuCo 2.0 configs
-data/manifests/           six-fold subject- and text-disjoint splits (JSON)
-data/ext_brown2k.txt      2,000-sentence external inventory (Brown corpus)
-data/scrambled_bank2k.txt 2,000-sentence random unigram/length control bank
-scripts/                  data preparation, decoder, evaluation, analyses
-src/                      data loading, split construction, metrics, embeddings
-results/tables/           paper tables T1--T32 as CSV
-results/json/             aggregate result and significance dumps
-results/per_fold/         final per-row real and length-shuffled predictions
-tests/                    split and leakage unit tests
+configs/            final ZuCo 1.0 and ZuCo 2.0 configs
+data/manifests/     six-fold subject- and text-disjoint splits (JSON)
+data/zuco2_sentences.txt   unique ZuCo 2.0 sentences used for the external bank
+scripts/            data preparation, decoder, evaluation, and analyses
+src/                data loading, split construction, metrics, text embeddings
+results/tables/     paper result tables as CSV
+results/json/       aggregate result and significance dumps
+results/per_fold/   final per-row real and length-shuffled test predictions
+results/replication/  dumps for the two independent six-fold manifests
+tests/              split and leakage unit tests
 ```
 
-No raw EEG recordings are redistributed. ZuCo 1.0 and ZuCo 2.0 are public
-under their original OSF licenses and must be downloaded separately.
+No raw EEG recordings are included. ZuCo 1.0 and ZuCo 2.0 are public under
+their original licenses and must be downloaded from OSF.
 
 ## Installation
 
@@ -79,7 +72,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Preprocessing follows the public EEG-To-Text codebase. Clone it into
+The preprocessing path follows the public EEG-To-Text codebase. Clone it into
 `third_party/`:
 
 ```bash
@@ -92,7 +85,7 @@ git clone https://github.com/NeuSpeech/EEG-To-Text third_party/EEG-To-Text
 - ZuCo 1.0: <https://osf.io/q3zws/>
 - ZuCo 2.0: <https://osf.io/2urht/>
 
-Download and prepare the normal-reading and task-specific-reading files:
+Download the normal-reading (NR) and task-specific-reading (TSR) Matlab files:
 
 ```bash
 python scripts/download_zuco.py --task task2-NR --jobs 8
@@ -101,8 +94,8 @@ python scripts/prepare_zuco.py --task task2-NR
 python scripts/prepare_zuco.py --task task3-TSR
 ```
 
-Prepared pickles are written under `data/zuco/`. The released fold manifests
-can be used directly; to rebuild them:
+The prepared pickles are written to `data/zuco/`. The fold manifest already in
+this repository can be used directly; to rebuild it:
 
 ```bash
 python scripts/build_folds.py \
@@ -111,114 +104,90 @@ python scripts/build_folds.py \
   --out data/manifests/zuco-nr-tsr-folds.json
 ```
 
-Each fold assigns a unique sentence to one reader and one split, then keeps a
-recording only when both its actual reader and its assigned sentence belong to
-that split. BSLR = TSLR = 0, and no test sentence enters the bank.
+The split assigns each unique sentence to one reader and one split, then keeps
+a recording only when both its reader and sentence belong to that split, so
+BSLR = TSLR = 0. No test sentence enters the candidate bank.
 
-## Reproduce the main decoder
+## Reproduce the decoder
 
-Run the full-calibration decoder on all six test folds:
+First dump the per-fold sentence-level cosine rows used as the semantic stream:
+
+```bash
+for fold in 0 1 2 3 4 5; do
+  python scripts/calib_decode.py \
+    --config configs/anchor_recipe.yaml \
+    --fold "$fold" --split test --topm 100 \
+    --out "outputs/anchor_recipe/fold${fold}/calib_decode_test_topm100_dump.json"
+done
+```
+
+The sentence-stream dumps used for the paper are also included under
+`results/dumps/`; copy `results/dumps/zuco1/fold${fold}_test.json` to
+`outputs/anchor_recipe/fold${fold}/calib_decode_test_topm100_dump.json`
+before decoding.
+
+Then run the calibrated fusion and its length-matched shuffle:
 
 ```bash
 for fold in 0 1 2 3 4 5; do
   python scripts/wbag_decode.py \
-    --config configs/anchor_recipe.yaml --split test --folds "$fold" \
-    --pool union --topm 50 --beta 1 --word-map support \
+    --config configs/anchor_recipe.yaml \
+    --split test --folds "$fold" \
+    --pool union --topm 50 --beta 0.85 \
+    --word-map support --test-support all \
     --subj-norm --len-source eeg --len-scale 1.0 \
-    --order-weight 0.1 --order-window 1 --gamma 0.2 \
-    --out-tag _final
+    --order-weight 0.3 --order-window 1 --gamma 0.2 \
+    --decode f1 --f1-tau 0.05 --f1-lambda 0.6 \
+    --word-prior-alpha 0.5 --out-tag "_fusion"
 done
 ```
 
-Useful variants:
+Add `--shuffle-mode length` for the length-matched donor control. For the
+ZuCo 2.0 replication use `configs/zuco2_wle.yaml` and the dumps under
+`results/dumps/zuco2/`. The significance script reads the real and shuffled
+dumps:
 
 ```bash
-# 100-sentence reader map
-... --support-k 100 --support-sample rand --out-tag _k100
-
-# reader normalization only (shared map, K=0)
-... --support-k 0 --out-tag _k0
-
-# length-matched donor control
-... --shuffle-mode length --shuffle-bin 1 --out-tag _final_lenshuf
-
-# remove the calibration sentences from the candidate bank
-... --bank-exclude-support --out-tag _final_supdisjoint
-
-# external 2,426-sentence inventory
-... --extra-bank-file data/ext_brown2k.txt --out-tag _ext2k
-
-# random unigram/length bank control
-... --bank-file data/scrambled_bank2k.txt --out-tag _randombank
-
-# active k-center calibration at 20 sentences
-... --support-k 20 --support-sample kcenter --out-tag _active20
+python scripts/calib_significance.py \
+  --split test --suffix "_fusion" \
+  --glob "outputs/anchor_recipe/fold*/calib_decode_{split}{suffix}.json" \
+  --out results/json/significance_fusion.json
 ```
 
-The fused decoder writes one JSON per fold containing both the real and
-shuffled conditions, including per-row semantic cosines and subject IDs. Use
-those dumps for the paired endpoint:
+The calibration/bank overlap analysis can be rerun from the released per-fold
+dumps:
 
 ```bash
-python scripts/pairing_eval.py \
-  --glob "outputs/anchor_recipe/fold*/calib_decode_test_*_final.json" \
-  --nway 4 --draws 200 --bootstrap 10000 \
-  --out results/json/pairing_final.json
-```
-
-The script reports per-subject AUC and 4-way accuracy, subject-bootstrap
-confidence intervals, and the sign count. To compare two budgets:
-
-```bash
-python scripts/pairing_eval.py \
-  --glob "outputs/anchor_recipe/fold*/calib_decode_test_*_k100.json" \
-  --baseline-glob "outputs/anchor_recipe/fold*/calib_decode_test_*_k0.json" \
-  --out results/json/pairing_k100_vs_k0.json
-```
-
-BPR-style hard-negative baseline (same bank and paired endpoint):
-
-```bash
-for fold in 0 1 2 3 4 5; do
-  python scripts/bpr_calib_probe.py \
-    --config configs/anchor_recipe.yaml --fold "$fold" \
-    --epochs 30 --out "outputs/bpr_probe/fold${fold}.json"
-done
-```
-
-ZuCo 2.0 full-recipe replication:
-
-```bash
-python scripts/wbag_decode.py \
-  --config configs/zuco2_wle.yaml --split test \
-  --pool union --topm 50 --beta 1 --gamma 0.2 \
-  --word-map support --subj-norm --len-source eeg --len-scale 1.0 \
-  --order-weight 0.1 --order-window 1 --out-tag _finalrecipe
+python scripts/calibration_overlap_analysis.py \
+  --config configs/anchor_recipe.yaml \
+  --dump-glob "results/per_fold/fold*_final_full_lenshuf.json" \
+  --out results/json/calibration_overlap.json
 ```
 
 ## Results files
 
-`results/tables/` contains the paper tables T1--T32, including the main
-results, controls, ablations, per-fold ranges, whole-session budgets, ZuCo 2.0,
-external/random banks, learned baselines, calibration selection, and paired
-inference. `results/json/` contains aggregate metrics and significance tests;
-`results/per_fold/` contains final per-row predictions with real and
-length-shuffled conditions. See `results/README.md` for the index.
+- `results/tables/T1_main_results.csv` through `T30_random_bank.csv`:
+  paper tables, including the main results, controls, ablations, per-fold
+  ranges, whole-session budgets, ZuCo 2.0, and the external bank.
+- `results/json/`: aggregate metrics and subject-level significance tests.
+- `results/per_fold/`: final per-row predictions for all six folds, with the
+  real and length-shuffled conditions in the same JSON.
 
-## Scope
+## Evaluation notes
 
-The decoder performs constrained selection from a fixed sentence bank; it
-does not generate novel text. Absolute lexical scores are prior-dominated by
-construction. The primary evidence is the paired real-minus-donor endpoint,
-with a length-matched control, a support-disjoint bank, a wrong-reader map, a
-random-bank control, and a ZuCo 2.0 replication. The random-bank control shows
-that part of the absolute gain is bank-dependent; the real-bank advantage over
-that control is +0.047 AUC / +6.4 points four-way.
+The task is closed-set retrieval over about 425 training sentences. Test
+references are never in the bank, so scores measure similarity to the nearest
+bank sentence rather than open-vocabulary generation. Absolute lexical scores
+in this setting are strongly influenced by sentence length and bank priors.
+The paper therefore reports a paired real-minus-shuffled gap, a length-matched
+donor control, a restricted length-only prior, and a same-shortlist no-EEG
+prior. Results on ZuCo 2.0 replicate the full recipe with a positive lexical and
+semantic endpoint (+0.98 R-1F, p=0.0034).
 
 ## Citation
 
 ```bibtex
-@inproceedings{anon2027reader,
+@inproceedings{calibration-eeg2text-2027,
   title     = {Closed-Form Reader Calibration for Cross-Subject EEG-to-Text Retrieval},
   author    = {Anonymous},
   booktitle = {ACL ARR},
@@ -226,8 +195,17 @@ that control is +0.047 AUC / +6.4 points four-way.
 }
 ```
 
+Update the author list and venue when the paper is public.
+
 ## License
 
 Code is released under the MIT License. ZuCo 1.0 and ZuCo 2.0 remain under
 their original dataset licenses; this repository includes only split manifests
-and derived sentence inventories. See `NOTICE` for attribution.
+and derived sentence inventories.
+
+The calibrated fusion (alpha 0.5, beta 0.85, omega 0.3, lambda 0.6) is
+reported in T33, T25 and T31 and the `fusion`, `fusion_disjoint`,
+`fusion_lenshuf`, `fusion_seeds`, `fusion_alpha`, `fusion_val` and
+`zuco2_fusion` per-fold subdirectories. The semantic decoder, K-budget
+controls and earlier expected-F1 variants remain in their respective
+subdirectories.

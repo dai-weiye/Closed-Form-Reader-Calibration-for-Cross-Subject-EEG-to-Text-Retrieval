@@ -276,29 +276,22 @@ def main() -> None:
                         help="zero-label alignment of word vectors: 'ea' whitens "
                              "with the support covariance, 'coral' maps the support "
                              "mean/covariance onto the training set")
-    parser.add_argument("--align-source", choices=["support", "test"],
-                        default="support", help="estimate alignment statistics from labelled support or unlabelled test trials")
     parser.add_argument("--word-drop", type=float, default=0.0,
                         help="simulate segmentation errors by dropping each word "
                              "recording with this probability")
     parser.add_argument("--extra-bank-file", default="",
                         help="text file of external candidate sentences; test "
                              "references are removed before scoring")
-    parser.add_argument("--bank-file", default="",
-                        help="replace the fold bank with this sentence file")
-    parser.add_argument("--bank-exclude-support", action="store_true",
-                        help="control: drop calibration sentences from the candidate bank")
     parser.add_argument("--bank-limit", type=int, default=0,
                         help="keep only the N most frequent bank sentences "
                              "(0 keeps the full fold bank)")
+    parser.add_argument("--bank-exclude-support", action="store_true",
+                        help="remove the test readers' support sentences from "
+                             "the bank")
     parser.add_argument("--subj-norm", action="store_true",
                         help="per-subject whitening from calibration pairs")
     parser.add_argument("--subj-norm-k", type=int, default=50)
     parser.add_argument("--subj-norm-shrink", type=float, default=500.0)
-    parser.add_argument("--norm-mode", choices=["both", "mean", "std"], default="both",
-                        help="which reader statistics to apply")
-    parser.add_argument("--subj-norm-source", choices=["support", "test"],
-                        default="support", help="estimate per-subject statistics from labelled support or unlabelled test trials")
     parser.add_argument("--channels", type=int, default=105)
     parser.add_argument("--noise", type=float, default=0.0,
                         help="gaussian noise on the predicted word embeddings")
@@ -336,6 +329,8 @@ def main() -> None:
                              "whose reference sentence is present in the bank")
     parser.add_argument("--rerank-l2", type=float, default=1.0,
                         help="ridge penalty for the retrieval head")
+    parser.add_argument("--rerank-f1-weight", type=float, default=0.5,
+                        help="F1 share of the mix target for the rerank head")
     parser.add_argument("--rerank-target", choices=["sem", "f1", "mix"],
                         default="sem",
                         help="support target for the retrieval head")
@@ -358,8 +353,92 @@ def main() -> None:
                              "expected-F1 coverage (default: unique words)")
     parser.add_argument("--f1-lenref", type=float, default=0.0,
                         help="expected reference length in the F1 denominator; "
-                             "0 uses the posterior mass (sum p=1), which favors "
-                             "short candidates")
+                             "0 uses the reader's support mean length")
+    parser.add_argument("--word-prior-alpha", type=float, default=0.0,
+                        help="mix the EEG word posterior with the reader's "
+                             "support unigram distribution (0 = EEG only, "
+                             "1 = support prior only)")
+    parser.add_argument("--word-prior-smooth", type=float, default=1.0,
+                        help="additive smoothing for the support unigram prior")
+    parser.add_argument("--neighbor-prior-k", type=int, default=0,
+                        help="build a trial-specific unigram prior from the "
+                             "EEG sentence cosine's top-k neighbours (0 disables)")
+    parser.add_argument("--neighbor-prior-alpha", type=float, default=0.0,
+                        help="mix the neighbour prior into the word posterior")
+    parser.add_argument("--neighbor-prior-tau", type=float, default=0.05,
+                        help="softmax temperature over neighbour cosines")
+    parser.add_argument("--text-f1-prior", type=float, default=0.0,
+                        help="add a text-only expected-F1 score computed from "
+                             "the reader's support unigrams")
+    parser.add_argument("--pool-sem", type=int, default=0,
+                        help="add the top-k sentence-cosine candidates to the "
+                             "union pool")
+    parser.add_argument("--pool-f1", type=int, default=0,
+                        help="add the top-k expected-F1 candidates to the pool")
+    parser.add_argument("--pool-order", type=int, default=0,
+                        help="add the top-k order-score candidates to the pool")
+    parser.add_argument("--sem-shortlist", type=int, default=0,
+                        help="restrict selection to the top-k sentence-cosine "
+                             "candidates, then apply the fused score")
+    parser.add_argument("--sem-rerank", type=int, default=0,
+                        help="rerank the top-k fused candidates by the EEG "
+                             "sentence cosine (0 disables)")
+    parser.add_argument("--sem-rerank-lambda", type=float, default=1.0,
+                        help="weight of the sentence cosine in the top-k rerank")
+    parser.add_argument("--f1-rerank", type=int, default=0,
+                        help="rerank the top-k semantic candidates by the "
+                             "expected-F1 score (0 disables)")
+    parser.add_argument("--f1-rerank-prior", type=float, default=0.0,
+                        help="weight of the support-unigram F1 prior in the "
+                             "top-k rerank")
+    parser.add_argument("--f1-gate", type=float, default=0.0,
+                        help="if >0, fuse the F1/prior score only when the "
+                             "semantic top-1 margin is below this value")
+    parser.add_argument("--f1-gate-lambda", type=float, default=1.0,
+                        help="weight of the F1/prior score in the gated fusion")
+    parser.add_argument("--gate-prior-alpha", type=float, default=0.3,
+                        help="support-unigram mix used by the gated F1 score")
+    parser.add_argument("--reader-alpha", default="",
+                        help="comma-separated SUBJ=alpha overrides for the "
+                             "support prior")
+    parser.add_argument("--reader-sem", default="",
+                        help="comma-separated SUBJ=weight overrides for the "
+                             "predicted sentence cosine")
+    parser.add_argument("--reader-f1lam", default="",
+                        help="comma-separated SUBJ=lambda overrides for the "
+                             "expected-F1 blend")
+    parser.add_argument("--reader-beta", default="",
+                        help="comma-separated SUBJ=beta overrides for the "
+                             "bag-versus-cosine blend")
+    parser.add_argument("--lex-head", choices=["none", "ridge"], default="none",
+                        help="fit a closed-form EEG-to-word classifier for the "
+                             "expected-F1 word posterior")
+    parser.add_argument("--lex-lam", type=float, default=100.0,
+                        help="ridge penalty for the lexical word classifier")
+    parser.add_argument("--lex-tau", type=float, default=0.05,
+                        help="temperature of the lexical word posterior")
+    parser.add_argument("--lex-mix", type=float, default=0.5,
+                        help="mix of the lexical-head posterior against the "
+                             "embedding-similarity posterior")
+    parser.add_argument("--lex-scope", choices=["shared", "support"],
+                        default="shared",
+                        help="fit the lexical head on all training readers or "
+                             "per reader on the support pool")
+    parser.add_argument("--lex-idf", action="store_true",
+                        help="weight lexical-head training words by inverse "
+                             "document frequency")
+    parser.add_argument("--infonce-head", choices=["none", "linear"],
+                        default="none",
+                        help="train a discriminative EEG-to-word projection "
+                             "with InfoNCE and mix its posterior")
+    parser.add_argument("--infonce-tau", type=float, default=0.05)
+    parser.add_argument("--infonce-l2", type=float, default=1e-4)
+    parser.add_argument("--infonce-epochs", type=int, default=30)
+    parser.add_argument("--infonce-batch", type=int, default=512)
+    parser.add_argument("--infonce-lr", type=float, default=1e-3)
+    parser.add_argument("--infonce-mix", type=float, default=0.5)
+    parser.add_argument("--infonce-cw", choices=["none", "sqrt", "inv"],
+                        default="sqrt")
     parser.add_argument("--sent-ridge", action="store_true",
                         help="fit an auxiliary sentence-level ridge on the mean "
                              "word representation and use its cosine as the "
@@ -382,6 +461,9 @@ def main() -> None:
     parser.add_argument("--reader-head", choices=["ridge", "mlp"], default="ridge",
                         help="reader-specific map learner; 'mlp' fine-tunes the "
                              "shared MLP on the reader's support words")
+    parser.add_argument("--support-features", choices=["pca", "mlp"], default="pca",
+                        help="features for the support ridge: PCA inputs or the "
+                             "shared MLP hidden layer")
     parser.add_argument("--reader-epochs", type=int, default=20)
     parser.add_argument("--reader-lr", type=float, default=1e-3)
     parser.add_argument("--hidden", type=int, default=512)
@@ -394,6 +476,19 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
+
+    def parse_map(spec):
+        out = {}
+        for part in spec.split(","):
+            if "=" in part:
+                k, v = part.split("=", 1)
+                out[k.strip()] = float(v)
+        return out
+
+    reader_alpha = parse_map(args.reader_alpha)
+    reader_sem = parse_map(args.reader_sem)
+    reader_f1lam = parse_map(args.reader_f1lam)
+    reader_beta = parse_map(args.reader_beta)
 
     cfg = yaml.safe_load(open(args.config))
     dataset = load_datasets(cfg["dataset_pickles"])
@@ -476,8 +571,6 @@ def main() -> None:
         suffix += f"_lmref{args.len_match_ref}"
     if args.subj_norm:
         suffix += f"_wn{args.subj_norm_k}"
-        if args.norm_mode != "both":
-            suffix += f"_nm{args.norm_mode}"
         if args.subj_norm_shrink != 500.0:
             suffix += f"s{args.subj_norm_shrink:g}"
     if args.align != "none":
@@ -498,6 +591,8 @@ def main() -> None:
         suffix += f"_lm{args.lm_weight:g}"
     if args.idf:
         suffix += f"_idf{args.idf:g}"
+    if args.infonce_head != "none":
+        suffix += f"_ince{args.infonce_tau:g}m{args.infonce_mix:g}"
     if args.order_weight:
         suffix += f"_ordw{args.order_weight:g}win{args.order_window}"
     if args.shuffle_order:
@@ -548,24 +643,15 @@ def main() -> None:
         cache = {}
         subjects = fold.val_subjects if args.split == "val" else fold.test_subjects
         train_texts = [text_of(p) for p in fold.train]
-        bank_texts = train_texts
         train_text_set = set(train_texts)
         subj_stats = None
         if args.subj_norm:
-            if args.split == "test" and args.subj_norm_source == "test":
-                test_text_set = {text_of(p) for p in fold.test}
-                pairs_by_subject = {
-                    s: [(s, i) for i, smp in enumerate(dataset[s])
-                        if smp and str(smp.get("content")) in test_text_set]
-                    for s in subjects
-                }
-            else:
-                pairs_by_subject = {
-                    s: (list(fold.support.get(s, [])) if args.split == "test" else
-                        [(s, i) for i, smp in enumerate(dataset[s])
-                         if smp and str(smp.get("content")) in train_text_set])
-                    for s in subjects
-                }
+            pairs_by_subject = {
+                s: (list(fold.support.get(s, [])) if args.split == "test" else
+                    [(s, i) for i, smp in enumerate(dataset[s])
+                     if smp and str(smp.get("content")) in train_text_set])
+                for s in subjects
+            }
             for s in {p[0] for p in fold.train}:
                 pairs_by_subject[s] = [p for p in fold.train if p[0] == s]
             subj_stats = build_subject_stats(
@@ -587,10 +673,6 @@ def main() -> None:
             train_texts_set = set(train_texts)
 
             def align_pairs(subject):
-                if args.split == "test" and args.align_source == "test":
-                    test_text_set = {text_of(p) for p in fold.test}
-                    return [(subject, i) for i, s in enumerate(dataset[subject])
-                            if s and str(s.get("content")) in test_text_set]
                 if args.split == "test":
                     return list(fold.support.get(subject, []))
                 return [(subject, i) for i, s in enumerate(dataset[subject])
@@ -663,12 +745,7 @@ def main() -> None:
                         norm_subject = state_norm.get(subject, subject)
                         if subj_stats is not None and norm_subject in subj_stats:
                             m_s, sd_s = subj_stats[norm_subject]
-                            m_np, sd_np = m_s.numpy(), sd_s.numpy()
-                            if args.norm_mode == "mean":
-                                sd_np = np.ones_like(sd_np)
-                            elif args.norm_mode == "std":
-                                m_np = np.zeros_like(m_np)
-                            vec = (vec - m_np) / (sd_np + 1e-8)
+                            vec = (vec - m_s.numpy()) / (sd_s.numpy() + 1e-8)
                             vec = normalize_1d(
                                 torch.from_numpy(vec.astype(np.float32))
                             ).numpy()
@@ -844,14 +921,7 @@ def main() -> None:
                         _supp.add(str(_smp["content"]))
             train_texts = [t for t in train_texts if t not in _supp]
             tc = Counter(train_texts)
-            print(f"[fold{fold_id}] exclude-support drop={len(_supp)} bank={len(set(train_texts))}", flush=True)
-        if args.bank_file:
-            bank_texts = [line.strip() for line in open(
-                args.bank_file, encoding="utf-8") if line.strip()]
-            tc = Counter(bank_texts)
-            corpus = sorted(set(bank_texts))
-            print(f"[fold{fold_id}] bank-file {len(corpus)}", flush=True)
-        elif args.gallery == "all":
+        if args.gallery == "all":
             corpus = sorted({
                 str(sample.get("content"))
                 for samples in dataset.values() for sample in samples
@@ -958,9 +1028,15 @@ def main() -> None:
 
         dump_path = (Path(cfg["output_dir"]) / f"fold{fold_id}"
                      / f"calib_decode_{args.split}{args.dump_suffix}.json")
-        d = json.load(open(dump_path))
-        rk = next(k for k in d if k.endswith("_real") and "cos_rows" in d[k])
-        cos_real = np.asarray(d[rk]["cos_rows"], dtype=np.float64)
+        cos_real = None
+        if Path(dump_path).exists():
+            d = json.load(open(dump_path))
+            rk = next(k for k in d if k.endswith("_real") and "cos_rows" in d[k])
+            cos_real = np.asarray(d[rk]["cos_rows"], dtype=np.float64)
+        elif args.beta != 1:
+            raise SystemExit(
+                f"fold{fold_id}: missing {dump_path}; use --beta 1 to run "
+                "without the sentence-cosine dump")
 
         def support_pairs_for(subject):
             if args.split == "test" and args.test_support == "list":
@@ -988,6 +1064,77 @@ def main() -> None:
                 len_coef[subject] = (float(a), float(b))
             else:
                 len_coef[subject] = (1.0, 0.0)
+
+        supp_prior = {}
+        supp_counts = {}
+        if (args.word_prior_alpha > 0 or args.text_f1_prior > 0
+                or args.f1_rerank_prior > 0 or reader_alpha or args.rerank_head
+                or (args.f1_gate > 0 and args.gate_prior_alpha > 0)):
+            for subject in subjects:
+                counts = Counter()
+                for pair in support_pairs_for(subject):
+                    counts.update(toks(text_of(pair)))
+                supp_counts[subject] = counts
+                v = np.array([counts.get(w, 0.0) for w in corpus_words],
+                             dtype=np.float64)
+                v = (v + args.word_prior_smooth) / (
+                    v.sum() + args.word_prior_smooth * len(v))
+                supp_prior[subject] = v
+        tf1_prior = {}
+        if (args.text_f1_prior > 0 or args.f1_rerank_prior > 0
+                or args.rerank_head):
+            for subject in subjects:
+                q = supp_prior[subject]
+                cov = np.array([q[ids].sum() for ids in cand_unique_ids])
+                denom = supp_len.get(subject, 20.0)
+                tf1_prior[subject] = 2.0 * cov / (cand_len + denom)
+
+        lex_maps = {}
+        if args.lex_head == "ridge":
+            d_pca = V.shape[1]
+            v_size = len(corpus_words)
+
+            def fit_lex(pairs):
+                XtX = np.zeros((d_pca, d_pca))
+                XtY = np.zeros((d_pca, v_size))
+                n = 0
+                for pair in pairs:
+                    wv = word_vecs(pair)
+                    if wv is None:
+                        continue
+                    vecs, tokn = wv
+                    aligned, _ = align_word_pairs(tokn, text_of(pair))
+                    if not aligned:
+                        continue
+                    Z = ((vecs - mu) / sd) @ V
+                    for ei, w in aligned:
+                        vid = word_index.get(w)
+                        if vid is None or ei >= Z.shape[0]:
+                            continue
+                        z = Z[ei]
+                        wgt = (float(word_idf[vid])
+                               if args.lex_idf else 1.0)
+                        XtX += wgt * np.outer(z, z)
+                        XtY[:, vid] += wgt * z
+                        n += 1
+                if n == 0:
+                    return None, 0
+                W = np.linalg.solve(
+                    XtX + args.lex_lam * np.eye(d_pca), XtY)
+                return W, n
+
+            if args.lex_scope == "shared":
+                Wl, nl = fit_lex(train_pairs)
+                if Wl is not None:
+                    print(f"[fold{fold_id}] lex shared n={nl}", flush=True)
+                    lex_maps["*"] = Wl
+            else:
+                for subject in subjects:
+                    Wl, nl = fit_lex(support_pairs_for(subject))
+                    if Wl is not None:
+                        lex_maps[subject] = Wl
+                print(f"[fold{fold_id}] lex support "
+                      f"{len(lex_maps)} readers", flush=True)
 
         def fit_plain_ws(sp):
             """Plain support ridge, used for cross-fitted head features."""
@@ -1061,6 +1208,16 @@ def main() -> None:
                 Ys_w = (np.concatenate(Ys_parts) if args.contextual else
                         unit(embedder.encode(ts_w).astype(np.float64)))
                 Zs = ((Xs_w - mu) / sd) @ V
+                Zs_fit = Zs
+                if args.support_features == "mlp":
+                    if args.head != "mlp":
+                        raise SystemExit("--support-features mlp needs --head mlp")
+                    if args.map_prior or args.calib_prior or args.calib_rank:
+                        raise SystemExit("MLP support features need a plain ridge")
+                    with torch.no_grad():
+                        Zs_fit = F.gelu(net[0](
+                            torch.from_numpy(Zs.astype(np.float32)).to(dev)
+                        )).cpu().numpy().astype(np.float64)
                 if args.reader_head == "mlp":
                     if args.head != "mlp":
                         raise SystemExit("--reader-head mlp needs --head mlp")
@@ -1100,7 +1257,7 @@ def main() -> None:
                             Zs.T @ Ys_w + lam_s * Wmap,
                         )
                     else:
-                        Ws = ridge_fit(Zs, Ys_w, lam_r)
+                        Ws = ridge_fit(Zs_fit, Ys_w, lam_r)
                     if args.calib_prior or args.calib_rank:
                         if Wmap is None:
                             raise SystemExit("low-rank calibration needs the ridge head")
@@ -1126,6 +1283,78 @@ def main() -> None:
             cache.clear()
             print(f"[fold{fold_id}] state rotate {state_norm}", flush=True)
 
+        infonce = None
+        if args.infonce_head == "linear" and args.decode == "f1":
+            idev = torch.device(
+                "cuda" if torch.cuda.is_available() else "cpu")
+            Xs_i, ys_i = [], []
+            for pair in train_pairs:
+                wv = word_vecs(pair)
+                if wv is None:
+                    continue
+                vecs_i, tokn_i = wv
+                aligned_i, _ = align_word_pairs(tokn_i, text_of(pair))
+                if not aligned_i:
+                    continue
+                Zi = ((vecs_i - mu) / sd) @ V
+                for ei, w in aligned_i:
+                    vid = word_index.get(w)
+                    if vid is not None and ei < Zi.shape[0]:
+                        Xs_i.append(Zi[ei])
+                        ys_i.append(vid)
+            if len(Xs_i) >= 50:
+                Xt = torch.tensor(
+                    np.stack(Xs_i), dtype=torch.float32, device=idev)
+                yt = torch.tensor(
+                    np.asarray(ys_i), dtype=torch.long, device=idev)
+                Et = torch.nn.functional.normalize(
+                    torch.tensor(word_emb, dtype=torch.float32, device=idev),
+                    dim=-1)
+                torch.manual_seed(args.seed * 1009 + fold_id + 7)
+                model_i = torch.nn.Linear(
+                    Xt.shape[1], Et.shape[1], bias=False).to(idev)
+                opt_i = torch.optim.AdamW(
+                    model_i.parameters(), lr=args.infonce_lr,
+                    weight_decay=args.infonce_l2)
+                counts_i = np.bincount(
+                    np.asarray(ys_i), minlength=len(corpus_words)
+                ).astype(np.float64)
+                if args.infonce_cw == "sqrt":
+                    cw = (counts_i + 1e-3) ** -0.5
+                elif args.infonce_cw == "inv":
+                    cw = 1.0 / (counts_i + 1e-3)
+                else:
+                    cw = np.ones_like(counts_i)
+                cw = cw / cw.mean()
+                cwt = torch.tensor(cw, dtype=torch.float32, device=idev)
+                n_i = Xt.shape[0]
+                for _ep in range(args.infonce_epochs):
+                    perm_i = torch.randperm(n_i, device=idev)
+                    for st in range(0, n_i, args.infonce_batch):
+                        idx_i = perm_i[st:st + args.infonce_batch]
+                        z_i = torch.nn.functional.normalize(
+                            model_i(Xt[idx_i]), dim=-1)
+                        logits_i = z_i @ Et.T / args.infonce_tau
+                        loss_i = torch.nn.functional.cross_entropy(
+                            logits_i, yt[idx_i], weight=cwt)
+                        opt_i.zero_grad()
+                        loss_i.backward()
+                        opt_i.step()
+                model_i.eval()
+
+                def infonce_post(Zq, _m=model_i, _E=Et,
+                                 _t=args.infonce_tau):
+                    with torch.no_grad():
+                        zq = torch.tensor(
+                            Zq, dtype=torch.float32, device=idev)
+                        lg = (torch.nn.functional.normalize(_m(zq), dim=-1)
+                              @ _E.T / _t)
+                        return torch.softmax(lg, dim=-1).mean(0).cpu().numpy()
+
+                infonce = infonce_post
+                print(f"[fold{fold_id}] infonce n={n_i} "
+                      f"classes={int((counts_i > 0).sum())}", flush=True)
+
         def subject_word_pred(pair, subject):
             vecs, _ = word_vecs(pair)
             Xp = ((vecs - mu) / sd) @ V
@@ -1140,11 +1369,18 @@ def main() -> None:
                         dim=-1,
                     ).cpu().numpy().astype(np.float64)
             elif Ws is not None:
+                if args.support_features == "mlp":
+                    with torch.no_grad():
+                        Xp_map = F.gelu(net[0](
+                            torch.from_numpy(Xp.astype(np.float32)).to(dev)
+                        )).cpu().numpy().astype(np.float64)
+                else:
+                    Xp_map = Xp
                 if isinstance(Ws, list):
                     P_supp = unit(np.mean(
-                        [unit(Xp @ W_i) for W_i in Ws], axis=0))
+                        [unit(Xp_map @ W_i) for W_i in Ws], axis=0))
                 else:
-                    P_supp = unit(Xp @ Ws)
+                    P_supp = unit(Xp_map @ Ws)
             if args.word_map == "shared" or P_supp is None:
                 P = P_shared
             elif args.blend_k > 0:
@@ -1247,9 +1483,33 @@ def main() -> None:
                     pool = pool[pool != ridx]
                     if len(pool) == 0:
                         continue
+                    n_w = P.shape[0]
+                    logits = (P @ word_emb.T) / args.f1_tau
+                    logits -= logits.max(axis=1, keepdims=True)
+                    post = np.exp(logits)
+                    post /= post.sum(axis=1, keepdims=True)
+                    pbar = post.mean(0)
+                    ids_l = cand_word_ids if args.f1_dup else cand_unique_ids
+                    cov0 = np.array([pbar[ids].sum() for ids in ids_l])
+                    a_l, b_l = len_coef.get(subject, (1.0, 0.0))
+                    L_e = float(np.clip(a_l * n_w + b_l, 5.0, 60.0))
+                    f1e = 2.0 * cov0 / (cand_len + L_e)
+                    cnt = supp_counts.get(subject)
+                    if cnt is not None:
+                        cnt_loo = cnt - Counter(toks(ref_text))
+                        vq = np.array(
+                            [max(0.0, cnt_loo.get(w, 0.0))
+                             for w in corpus_words], dtype=np.float64)
+                        vq = (vq + args.word_prior_smooth) / (
+                            vq.sum() + args.word_prior_smooth * len(vq))
+                        covq = np.array([vq[ids].sum() for ids in ids_l])
+                        f1q = 2.0 * covq / (cand_len + L_e)
+                    else:
+                        f1q = np.zeros(len(cand_len))
                     feats = np.stack([
                         zscore(bag[pool]), zscore(pen[pool]),
                         zscore(zfreq[pool]), zscore(psem[pool]),
+                        zscore(f1e[pool]), zscore(f1q[pool]),
                     ], axis=1)
                     if args.rerank_target == "f1":
                         ref_counter = Counter(toks(ref_text))
@@ -1264,7 +1524,8 @@ def main() -> None:
                             f1 = np.array([
                                 token_f1(toks(corpus[c]), ref_counter)
                                 for c in pool])
-                            target = 0.5 * zscore(f1) + 0.5 * zscore(sem)
+                            rw = args.rerank_f1_weight
+                            target = rw * zscore(f1) + (1.0 - rw) * zscore(sem)
                         else:
                             target = sem
                     Xs.append(feats)
@@ -1308,18 +1569,67 @@ def main() -> None:
                     if E.shape[0] else -1.0 for E in cand_embs
                 ])
                 f1v = None
-                if args.decode == "f1":
+                f1g = None
+                if args.decode == "f1" or args.rerank_head:
                     logits = (P @ word_emb.T) / args.f1_tau
                     logits -= logits.max(axis=1, keepdims=True)
                     post = np.exp(logits)
                     post /= post.sum(axis=1, keepdims=True)
                     pbar = post.mean(0)
+                    if infonce is not None and args.infonce_mix > 0:
+                        Zq_i = ((vecs_q - mu) / sd) @ V
+                        pbar = ((1.0 - args.infonce_mix) * pbar
+                                + args.infonce_mix * infonce(Zq_i))
+                    if args.lex_head == "ridge" and lex_maps:
+                        Wl = lex_maps.get(subject, lex_maps.get("*"))
+                        if Wl is not None:
+                            Zq = ((vecs_q - mu) / sd) @ V
+                            S = Zq @ Wl
+                            S -= S.max(axis=1, keepdims=True)
+                            post_l = np.exp(S / args.lex_tau)
+                            post_l /= post_l.sum(axis=1, keepdims=True)
+                            pbar = ((1.0 - args.lex_mix) * pbar
+                                    + args.lex_mix * post_l.mean(0))
+                    alpha_s = reader_alpha.get(subject, args.word_prior_alpha)
+                    if alpha_s > 0 and subject in supp_prior:
+                        pbar = ((1.0 - alpha_s) * pbar
+                                + alpha_s * supp_prior[subject])
+                    ri = len(rows)
+                    if (args.neighbor_prior_alpha > 0 and args.neighbor_prior_k > 0
+                            and cos_real is not None and ri < len(cos_real)):
+                        cvec = cos_real[ri]
+                        kk = min(args.neighbor_prior_k, len(cvec))
+                        topn = np.argsort(-cvec)[:kk]
+                        logw = ((cvec[topn] - cvec[topn].max())
+                                / max(args.neighbor_prior_tau, 1e-6))
+                        wts = np.exp(logw)
+                        wts /= wts.sum() + 1e-12
+                        qn = np.zeros(len(corpus_words), dtype=np.float64)
+                        for c, w in zip(topn, wts):
+                            for wid in cand_word_ids[int(c)]:
+                                qn[wid] += w
+                        if qn.sum() > 1e-12:
+                            qn /= qn.sum()
+                            na = args.neighbor_prior_alpha
+                            pbar = (1.0 - na) * pbar + na * qn
                     ids_list = cand_word_ids if args.f1_dup else cand_unique_ids
                     cov = np.array([pbar[ids].sum() for ids in ids_list])
                     # Sum_w pbar_w = 1, so the expected-F1 surrogate reduces
                     # to 2*coverage/(len + expected reference length).
-                    denom = (args.f1_lenref if args.f1_lenref > 0 else 1.0)
+                    if args.f1_lenref > 0:
+                        denom = args.f1_lenref
+                    else:
+                        a_l, b_l = len_coef.get(subject, (1.0, 0.0))
+                        denom = float(np.clip(
+                            a_l * len(tokn) + b_l, 5.0, 60.0))
                     f1v = 2.0 * cov / (cand_len + denom)
+                    f1g = f1v
+                    if (args.f1_gate > 0 and args.gate_prior_alpha > 0
+                            and subject in supp_prior):
+                        pbarg = ((1.0 - args.gate_prior_alpha) * pbar
+                                 + args.gate_prior_alpha * supp_prior[subject])
+                        covg = np.array([pbarg[ids].sum() for ids in ids_list])
+                        f1g = 2.0 * covg / (cand_len + denom)
                 otv = (np.array([
                     -ot_cost(P, E, args.ot_eps, args.ot_iters)
                     if E.shape[0] else -2.0 for E in cand_embs
@@ -1330,7 +1640,7 @@ def main() -> None:
                 psem = (corpus_emb @ unit(
                     P.mean(0, keepdims=True)).ravel()
                     if (args.rerank_head or args.rerank_exact
-                        or args.sem_weight > 0) else None)
+                        or args.sem_weight > 0 or reader_sem) else None)
                 cos_sent = None
                 if Wsent is not None:
                     zq = (((vecs_q - mu) / sd) @ V).mean(0)
@@ -1341,7 +1651,7 @@ def main() -> None:
                     wpairs = [(i, word_index[w]) for i, w in aligned
                               if w in word_index]
                 rows.append({"subject": subject, "bag": bag, "ord": ordv,
-                             "ot": otv, "f1": f1v, "psem": psem,
+                             "ot": otv, "f1": f1v, "f1p": f1g, "psem": psem,
                              "cos_sent": cos_sent,
                              "P": P if args.word_metrics else None,
                              "wpairs": wpairs,
@@ -1349,7 +1659,7 @@ def main() -> None:
                              "ref_idx": corpus_index.get(text_of(pair)),
                              "len": len(tokn)})
                 refs.append(text_of(pair))
-        if len(rows) != len(cos_real):
+        if cos_real is not None and len(rows) != len(cos_real):
             if args.word_drop > 0:
                 cos_real = np.zeros(len(rows))
             else:
@@ -1389,8 +1699,8 @@ def main() -> None:
                 # unavailable for an all-sentence gallery.
                 cos = (rows[donor]["cos_sent"] if args.sent_ridge else
                        (np.zeros(len(corpus))
-                        if args.gallery != "train" or args.extra_bank_file
-                        or args.bank_file
+                        if (cos_real is None or args.gallery != "train"
+                            or args.extra_bank_file)
                         else cos_real[donor]))
                 if args.len_source == "eeg":
                     a_l, b_l = len_coef.get(row["subject"], (1.0, 0.0))
@@ -1411,6 +1721,16 @@ def main() -> None:
                     pool = np.union1d(
                         np.argsort(-zfreq)[: args.topm], np.argsort(-pen)[: args.topm]
                     )
+                    if args.pool_sem > 0:
+                        pool = np.union1d(
+                            pool, np.argsort(-cos)[: args.pool_sem])
+                    if (args.pool_f1 > 0
+                            and rows[donor]["f1"] is not None):
+                        pool = np.union1d(
+                            pool, np.argsort(-rows[donor]["f1"])[: args.pool_f1])
+                    if args.pool_order > 0 and ordv is not None:
+                        pool = np.union1d(
+                            pool, np.argsort(-ordv)[: args.pool_order])
                 else:
                     pool = np.argsort(-zfreq)[: args.topm]
                 if args.len_match_ref is not None:
@@ -1431,16 +1751,28 @@ def main() -> None:
                 zf = (zfreq[pool] - zfreq[pool].mean()) / (zfreq[pool].std() + 1e-8)
                 if args.decode == "f1":
                     z1 = zscore(rows[donor]["f1"][pool])
-                    zb = (1.0 - args.f1_lambda) * zb + args.f1_lambda * z1
+                    lam_r = reader_f1lam.get(row["subject"], args.f1_lambda)
+                    zb = (1.0 - lam_r) * zb + lam_r * z1
                 if args.prior_only:
                     base_score = (args.gamma * zp + args.prior_w * zf
                                   + args.lm_weight * zscore(zlm[pool]))
                 else:
-                    base_score = ((1 - args.beta) * zc + args.beta * zb
+                    beta_r = reader_beta.get(row["subject"], args.beta)
+                    base_score = ((1 - beta_r) * zc + beta_r * zb
                                   + args.gamma * zp + args.prior_w * zf
                                   + args.lm_weight * zscore(zlm[pool]))
-                if args.sem_weight > 0:
-                    base_score = base_score + args.sem_weight * zscore(psem[pool])
+                sw = reader_sem.get(row["subject"], args.sem_weight)
+                if sw > 0 and psem is not None:
+                    base_score = base_score + sw * zscore(psem[pool])
+                if args.text_f1_prior > 0 and row["subject"] in tf1_prior:
+                    base_score = base_score + args.text_f1_prior * zscore(
+                        tf1_prior[row["subject"]][pool])
+                if args.f1_gate > 0 and rows[donor]["f1p"] is not None:
+                    margin = float(np.sort(base_score)[-1]
+                                   - np.sort(base_score)[-2])
+                    if margin < args.f1_gate:
+                        base_score = base_score + args.f1_gate_lambda * zscore(
+                            rows[donor]["f1p"][pool])
                 head_score = None
                 if args.rerank_exact and row["subject"] in subj_heads:
                     zs = zscore(psem[pool])
@@ -1472,16 +1804,40 @@ def main() -> None:
                     pick = pool[int(head_score.argmax())]
                 elif args.rerank_head and row["subject"] in subj_heads:
                     zs = zscore(psem[pool])
-                    feats = np.stack([zb, zp, zf, zs], axis=1)
+                    zf1 = zscore(rows[donor]["f1"][pool])
+                    zpr = (zscore(tf1_prior[row["subject"]][pool])
+                           if row["subject"] in tf1_prior
+                           else np.zeros(len(pool)))
+                    feats = np.stack([zb, zp, zf, zs, zf1, zpr], axis=1)
                     w = subj_heads[row["subject"]]
                     head_score = feats @ w[:-1] + w[-1]
                     pick = pool[int(head_score.argmax())]
+                elif args.sem_shortlist > 0:
+                    k = min(args.sem_shortlist, len(pool))
+                    top = np.argsort(-zc)[:k]
+                    pick = pool[top[int(base_score[top].argmax())]]
+                elif args.sem_rerank > 0:
+                    k = min(args.sem_rerank, len(pool))
+                    top = np.argsort(-base_score)[:k]
+                    rer = (args.sem_rerank_lambda * zc[top]
+                           + (1.0 - args.sem_rerank_lambda)
+                           * zscore(base_score[top]))
+                    pick = pool[top[int(rer.argmax())]]
                 elif args.order_rerank > 0:
                     k = min(args.order_rerank, len(pool))
                     top = np.argsort(-base_score)[:k]
                     zot = ordv[pool][top]
                     zot = (zot - zot.mean()) / (zot.std() + 1e-8)
                     pick = pool[top[int((zot + args.gamma * zp[top]).argmax())]]
+                elif args.f1_rerank > 0 and args.decode == "f1":
+                    k = min(args.f1_rerank, len(pool))
+                    top = np.argsort(-base_score)[:k]
+                    rer = z1[top].copy()
+                    if (args.f1_rerank_prior > 0
+                            and row["subject"] in tf1_prior):
+                        zt = zscore(tf1_prior[row["subject"]][pool])
+                        rer = rer + args.f1_rerank_prior * zt[top]
+                    pick = pool[top[int(rer.argmax())]]
                 else:
                     pick = pool[int(base_score.argmax())]
                 preds.append(corpus[pick])

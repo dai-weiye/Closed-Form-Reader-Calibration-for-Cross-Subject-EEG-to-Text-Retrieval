@@ -1,7 +1,9 @@
-condition,B1,B2,B3,B4,R1F,note
-real EEG (full calibration),20.62,5.84,2.10,0.93,15.97,six-fold mean
-shuffled EEG,17.83,4.21,1.13,0.42,13.38,global donor shuffle
-shuffled EEG (length-matched),19.65,4.97,1.71,0.78,14.66,donor matched on retained word count
-fully shared ridge,17.66,4.43,1.43,0.58,13.01,pooled map; no reader state
-wrong-subject calibration,18.29,4.49,1.30,0.53,14.65,foreign map with own state
-oracle text,25.83,12.05,7.22,5.08,22.38,reference-assisted ceiling
+condition,B1,B2,B3,B4,R1F,R1F_shuf,R1F_nostem,WER,BPE_B1,folds,source
+"fusion (alpha=.5), real EEG",20.78,5.73,1.84,0.71,18.41,,,,,6,results/per_fold/fusion
+"fusion (alpha=.5), shuffled EEG",18.27,4.5,1.37,0.51,15.92,,,,,6,results/per_fold/fusion
+"semantic, real EEG",20.62,5.84,2.1,0.93,15.97,,,,,6,results/per_fold/semantic
+"semantic, shuffled EEG",17.83,4.21,1.13,0.42,13.38,,,,,6,results/per_fold/semantic
+semantic length-matched shuffle,19.65,4.97,1.71,0.78,14.66,,,,,6,results/per_fold/expected_f1_lenshuf
+fusion length-matched shuffle,19.22,4.83,1.55,0.72,17.3,,,,,6,results/per_fold/fusion_lenshuf
+wrong-subject calibration,17.43,4.21,1.28,0.49,12.0,12.16,11.88,,,6,dump_agg_anchor.json
+oracle text (ceiling),25.83,12.05,7.22,5.08,22.38,,21.94,1.148,23.85,6,table_test_final.json

@@ -1,0 +1,67 @@
+bands:
+- _t1
+- _t2
+- _a1
+- _a2
+- _b1
+- _b2
+- _g1
+- _g2
+batch_size: 16
+calib_fraction: 0.1
+calibration_k: 10
+dataset_pickles:
+- data/zuco/task2-NR/task2-NR-dataset.pickle
+- data/zuco/task3-TSR/task3-TSR-dataset.pickle
+decoder_embedding_size: 1024
+device: auto
+do_sample: false
+ecm:
+  max_layers: 2
+  num_heads: 8
+  num_lora_layers: 2
+  num_prefix: 8
+  rank: 8
+eeg_type: GD
+eval_batch_size: 8
+fold_manifest: data/manifests/split2027.json
+folds:
+- 0
+gen_max_len: 56
+grad_accum: 2
+grad_clip: 1.0
+length_penalty: 1.0
+lr_decoder: 5.0e-05
+lr_encoder: 5.0e-05
+max_len: 56
+max_support: 100
+n_test_per_fold: 2
+n_val_per_fold: 2
+no_repeat_ngram: 2
+num_beams: 5
+num_workers: 4
+official_metrics: true
+optimizer: sgd
+ot:
+  coral_weight: 0.0
+  eps: 0.05
+  proj_dim: 256
+  sinkhorn_iters: 50
+output_dir: outputs/split2027
+repetition_penalty: 5.0
+scheduler_gamma: 0.1
+scheduler_step: 1000
+seed: 312
+select_best_stage: true
+stage1_epochs: 20
+stage2_epochs: 30
+stage3_epochs: 0
+stage_lr_scale:
+  '2': 0.01
+  '3': 0.01
+text_cache: data/cache/minilm.pkl
+text_model: sentence-transformers/all-MiniLM-L6-v2
+tokenizer: facebook/bart-large
+use_ecm: false
+use_otsa: false
+weight_decay: 0.0
