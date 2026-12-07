@@ -311,6 +311,9 @@ def main() -> None:
     parser.add_argument("--subj-norm-k", type=int, default=50)
     parser.add_argument("--subj-norm-shrink", type=float, default=500.0)
     parser.add_argument("--channels", type=int, default=105)
+    parser.add_argument("--channel-keep", default="",
+                        help="comma-separated 0-based electrode indices to keep "
+                             "(overrides --channels; for electrode ablations)")
     parser.add_argument("--noise", type=float, default=0.0,
                         help="gaussian noise on the predicted word embeddings")
     parser.add_argument("--lm-weight", type=float, default=0.0,
@@ -684,8 +687,16 @@ def main() -> None:
     suffix += args.out_tag
 
     n_ch = 105
-    keep_ch = (np.arange(n_ch) if args.channels >= n_ch
-               else np.linspace(0, n_ch - 1, args.channels).round().astype(int))
+    if args.channel_keep:
+        keep_ch = np.unique(np.array(
+            [int(v) for v in args.channel_keep.split(",") if v.strip() != ""],
+            dtype=int))
+        if keep_ch.size == 0 or keep_ch.min() < 0 or keep_ch.max() >= n_ch:
+            raise SystemExit("--channel-keep indices must lie in [0, 105)")
+    elif args.channels >= n_ch:
+        keep_ch = np.arange(n_ch)
+    else:
+        keep_ch = np.linspace(0, n_ch - 1, args.channels).round().astype(int)
 
     for fold_id in [int(f) for f in args.folds.split(",")]:
         fold = folds[fold_id]
@@ -708,7 +719,7 @@ def main() -> None:
                 seed=args.seed + fold_id, eeg_type=eeg_type, bands=bands,
                 shrink=args.subj_norm_shrink,
             )
-            if args.channels < n_ch:
+            if len(keep_ch) < n_ch:
                 idx = np.concatenate(
                     [keep_ch + b * n_ch for b in range(len(bands))])
                 subj_stats = {

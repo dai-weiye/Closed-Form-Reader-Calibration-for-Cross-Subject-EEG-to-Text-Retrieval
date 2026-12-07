@@ -1,0 +1,18 @@
+setting,R1F,shR1F,gap,AUC,readers,nreaders,p_fold
+Fusion global (all channels),19.33,16.69,+2.64,0.593,12/12,12,0.031
+Fusion length-matched (all),19.33,18.02,+1.30,0.574,12/12,12,0.031
+Fusion fixation-matched (all),19.33,18.02,+1.30,0.573,12/12,12,0.031
+Fusion duration 200ms (all),19.33,18.35,+0.97,0.534,9/12,12,0.031
+EEG-only global (all),16.55,13.46,+3.09,0.612,12/12,12,0.031
+EEG-only fixation (all),16.55,14.99,+1.56,0.584,12/12,12,0.031
+EEG-only duration 200ms (all),16.55,15.54,+1.01,0.553,12/12,12,0.062
+"Fusion global, frontal16 dropped",19.28,16.93,+2.35,0.586,12/12,12,0.031
+"Fusion duration, frontal16 dropped",19.28,18.14,+1.14,0.567,12/12,12,0.031
+"EEG-only global, frontal16 dropped",16.61,13.33,+3.28,0.621,12/12,12,0.031
+"EEG-only duration, frontal16 dropped",16.61,14.88,+1.73,0.582,12/12,12,0.031
+"Fusion global, frontal26 dropped",19.14,17.00,+2.14,0.592,12/12,12,0.031
+"Fusion fixation, frontal26 dropped",19.14,18.02,+1.12,0.576,12/12,12,0.031
+"Fusion duration, frontal26 dropped",19.14,18.04,+1.10,0.573,12/12,12,0.031
+"EEG-only global, frontal26 dropped",16.46,13.26,+3.20,0.632,12/12,12,0.031
+"EEG-only fixation, frontal26 dropped",16.46,14.86,+1.60,0.588,12/12,12,0.031
+"EEG-only duration, frontal26 dropped",16.46,14.82,+1.63,0.585,12/12,12,0.031

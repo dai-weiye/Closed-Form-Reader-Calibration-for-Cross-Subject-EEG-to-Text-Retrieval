@@ -42,11 +42,15 @@ AUC 0.534 (9/12; +0.88 at 500-ms bins). Without the support prior
 (`alpha=0`) the fusion reaches AUC 0.613 and four-way 39.1\% at 16.55 R-1F;
 its gaps are **+1.56** (fixation-matched) and **+1.01** (reading-time-
 matched, 200 ms), with AUC 0.584 and 0.553 and all 12 readers above 0.5,
-beating both text priors on B-1--B-4. Absolute R-1F on this
+beating both text priors on B-1--B-4. Dropping the 26 most anterior
+electrodes (79 posterior channels) leaves the fusion's reading-time-matched
+gap at **+1.10** (AUC 0.573, 12/12) and raises the EEG-only gap to
+**+1.63** (AUC 0.585, 12/12; 6/6), so anterior ocular channels do not carry
+the effect; `results/artifact_controls/summary.csv`. Absolute R-1F on this
 closed-set task is prior-dominated; `results/tables/T36_prior_audit.csv`
 lists six text-only predictors, and the frequency tie-break alone moves the
 length prior from 17.72 to 12.07. Outside the bank, word-level retrieval
-reaches W@10 9.8\% over 2,701 word types (chance 0.04\%, shuffled 7.8\%;
+reaches W@10 10.0\% over 2,662--2,769 word types (chance 0.04\%, shuffled 7.8\%; a +2.2-point gap in all six folds;
 `T37_word_open.csv`).
 
 Two independent six-fold reproduction manifests (`data/manifests/split777.json`
@@ -61,9 +65,12 @@ no-EEG prior in all 12 folds. Dumps: `results/final_fullbank/split777/` and
 configs/            final ZuCo 1.0 and ZuCo 2.0 configs
 data/manifests/     six-fold subject- and text-disjoint splits (JSON)
 data/zuco2_sentences.txt   unique ZuCo 2.0 sentences used for the external bank
+data/zuco_channel_masks.json  ZuCo row -> EGI electrode map; frontal masks
 scripts/            data preparation, decoder, evaluation, and analyses
 src/                data loading, split construction, metrics, text embeddings
 results/tables/     paper result tables as CSV
+results/artifact_controls/  frontal-electrode control dumps and summary.csv
+results/weight_sweep/  one-at-a-time stream-weight sensitivity dumps
 results/json/       aggregate result and significance dumps
 results/per_fold/   final per-row real and length-shuffled test predictions
 results/replication/  dumps for the two independent six-fold manifests
@@ -155,9 +162,14 @@ done
 
 Add `--shuffle-mode length` for the length-matched donor control. Pass
 `--shuffle-mode duration --duration-bin 200 --reading-time-file
-data/reading_times.pkl` for the reading-time-matched control; the pickle maps
-each reader to sentence total reading times and is regenerated from the raw
-ZuCo mats with `scripts/extract_trt_mat5.py`. For the
+data/reading_times.pkl` for the reading-time-matched control
+(the pickle maps readers to sentence total reading times). For the
+frontal-electrode control, pass the complement of `frontal26` from
+`data/zuco_channel_masks.json` as `--channel-keep`; its six-fold dumps and
+summary are in `results/artifact_controls/`, and
+`python scripts/analyze_artifact_controls.py` regenerates `summary.csv`.
+`data/reading_times.pkl` maps each reader to sentence total reading times
+and is regenerated from the raw ZuCo mats with `scripts/extract_trt_mat5.py`. For the
 ZuCo 2.0 replication use `configs/zuco2_wle.yaml` and the dumps under
 `results/final_fullbank/zuco2/`. The significance script reads the real and shuffled
 dumps:
@@ -191,6 +203,11 @@ python scripts/calibration_overlap_analysis.py \
 - `data/reading_times.pkl` and `scripts/extract_trt_mat5.py`: per-sentence
   reading times for the strictest donor control, extracted from the raw ZuCo
   mats (NR/TSR) by a streaming MAT v5 reader.
+- `results/artifact_controls/`: frontal-electrode ablation dumps and
+  `summary.csv` (26- and 16-electrode masks; posterior-only decoding).
+- `results/weight_sweep/`: one-at-a-time stream-weight sensitivity dumps.
+- `data/zuco_channel_masks.json`: ZuCo row to EGI electrode mapping,
+  coordinates, and the two frontal masks.
 - `results/json/`: aggregate metrics and subject-level significance tests.
 - `results/per_fold/`: final per-row predictions for all six folds, with the
   real and length-shuffled conditions in the same JSON.
@@ -202,10 +219,14 @@ references are never in the bank, so scores measure similarity to the nearest
 bank sentence rather than open-vocabulary generation. Absolute lexical scores
 in this setting are strongly influenced by sentence length and bank priors.
 The paper therefore reports a paired real-minus-shuffled gap, length-, fixation- and
-reading-time-matched donor controls, a restricted length-only prior, and a same-shortlist no-EEG
+reading-time-matched donor controls, a frontal-electrode ablation, a restricted
+length-only prior, and a same-shortlist no-EEG
 prior. Results on ZuCo 2.0 replicate the full-bank fusion with a positive
 lexical endpoint (+2.45 R-1F over the semantic decoder, p=0.031) and a small
 AUC gain (+0.017, p=0.47).
+Six-fold sign-flip tests have a minimum attainable p of 0.031; the paper
+reports them descriptively and bases inference on reader-level sign tests,
+bootstrap intervals, and the independent split and corpus replications.
 
 ## Citation
 
