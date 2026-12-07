@@ -59,6 +59,15 @@ def load(root: Path, tag: str) -> dict:
                              r["row_subjects"]):
             per.setdefault(str(sub), []).append((float(x), float(y)))
     aucs, nws = [], []
+    fold_aucs = []
+    for path in _files(root, tag):
+        d = json.load(open(path))
+        key = [x for x in d if x.endswith("_real")][0][:-5]
+        r, s = d[key + "_real"], d[key + "_shuf"]
+        a = np.asarray(r["sem_cos_rows"], float)
+        b = np.asarray(s["sem_cos_rows"], float)
+        fold_aucs.append(float(((a - b > 0).sum()
+                                + 0.5 * ((a - b) == 0).sum()) / len(a)))
     wins = ties = total = 0
     for sub in sorted(per):
         a = np.array([p[0] for p in per[sub]])
@@ -85,6 +94,7 @@ def load(root: Path, tag: str) -> dict:
         "nwin": int((np.array(aucs) > 0.5).sum()), "nreaders": len(aucs),
         "folds": r1, "folds_b1": np.array(folds_b1),
         "folds_shuf": np.array(folds_shuf),
+        "folds_auc": np.array(fold_aucs),
     }
 
 
@@ -109,7 +119,7 @@ def main() -> None:
         "PDISJP", "PK100", "PU100", "SK5", "SK10", "SK20", "SK50", "SK100",
         "AB2K0", "AB2A0", "AB2AORDER", "AB2ANORM", "AB2ALEN", "AB2ABOTH",
         "AB2APEN", "AB2DIST", "AB2WSUBJ", "SROT", "SMAPR", "SBOTH", "SLEN",
-        "MCMLP2"]}
+        "MCMLP2", "TEXTPRIOR", "PRIORFREQ", "WORD5K"]}
     t2 = {tag: load(z2, tag) for tag in ["PZ2", "PZ20"]}
 
     # Table 1: same-bank baselines and final decoders.
@@ -127,6 +137,11 @@ def main() -> None:
              B3=f(t["PPRIOR"]["B3"]), B4=f(t["PPRIOR"]["B4"]),
              R1F=f(t["PPRIOR"]["R1"]),
              note="reader support mean; one sentence per reader"),
+        dict(method="Support-unigram text prior", family="prior",
+             B1=f(t["TEXTPRIOR"]["B1"]), B2=f(t["TEXTPRIOR"]["B2"]),
+             B3=f(t["TEXTPRIOR"]["B3"]), B4=f(t["TEXTPRIOR"]["B4"]),
+             R1F=f(t["TEXTPRIOR"]["R1"]),
+             note="soft-F1 under support unigram; no EEG"),
         dict(method="Shared ridge (K=0)", family="EEG",
              B1=f(t["AB2K0"]["B1"]), B2=f(t["AB2K0"]["B2"]),
              B3=f(t["AB2K0"]["B3"]), B4=f(t["AB2K0"]["B4"]),
@@ -193,6 +208,11 @@ def main() -> None:
              B3=f(t["PFIX"]["shB3"]), B4=f(t["PFIX"]["shB4"]),
              R1F=f(t["PFIX"]["shR1"]), folds=6,
              source="results/final_fullbank/zuco1"),
+        dict(condition="support-unigram text prior, real (no EEG)",
+             B1=f(t["TEXTPRIOR"]["B1"]), B2=f(t["TEXTPRIOR"]["B2"]),
+             B3=f(t["TEXTPRIOR"]["B3"]), B4=f(t["TEXTPRIOR"]["B4"]),
+             R1F=f(t["TEXTPRIOR"]["R1"]), folds=6,
+             source="results/final_fullbank/zuco1"),
         dict(condition="wrong-subject state (semantic)",
              B1=f(t["SROT"]["B1"]), B2=f(t["SROT"]["B2"]),
              B3=f(t["SROT"]["B3"]), B4=f(t["SROT"]["B4"]),
@@ -240,6 +260,10 @@ def main() -> None:
              nway4_acc_pct=25.0, nway4_gain_pp=0.0,
              nway4_readers_above_chance=0, n_readers=12, r1f=f(t["PPRIOR"]["R1"]),
              delta_r1f=0.0, note="no EEG"),
+        dict(panel="zuco1", configuration="support_unigram_prior", auc=0.500,
+             nway4_acc_pct=25.0, nway4_gain_pp=0.0,
+             nway4_readers_above_chance=0, n_readers=12,
+             r1f=f(t["TEXTPRIOR"]["R1"]), delta_r1f=0.0, note="no EEG"),
         dict(panel="zuco1", configuration="fully_shared", auc=0.496,
              nway4_acc_pct=25.1, nway4_gain_pp=0.1,
              nway4_readers_above_chance=7, n_readers=12, r1f=13.01,
@@ -378,6 +402,9 @@ def main() -> None:
              nway4_acc_pct=f(t["AB2DIST"]["W4"]),
              readers=t["AB2DIST"]["nwin"], n_readers=12,
              note="fusion; 2,000 Brown sentences"),
+        dict(condition="support-unigram text prior", bleu1=f(t["TEXTPRIOR"]["B1"]),
+             r1f=f(t["TEXTPRIOR"]["R1"]), auc=0.500, nway4_acc_pct=25.0,
+             readers=0, n_readers=12, note="no EEG"),
         dict(condition="distractor-bank prior", bleu1=f(19.51), r1f=13.45,
              auc=0.500, nway4_acc_pct=25.0, readers=0, n_readers=12,
              note="no EEG; 2,426 candidates"),
@@ -411,31 +438,34 @@ def main() -> None:
              note="unstemmed paired"),
     ])
 
-    # Replication manifests.
-    rep = {}
+    # Replication manifests (old released schema).
+    def rep_row(name: str, m: dict, ln: dict, pr: dict) -> dict:
+        d_prior = m["folds"] - pr["folds"]
+        d_glob = m["folds"] - m["folds_shuf"]
+        d_len = m["folds"] - ln["folds_shuf"]
+        return dict(
+            split=name, folds=6,
+            main_r1f_mean=f(m["R1"]), main_r1f_sd=f(m["folds"].std()),
+            main_b1_mean=f(m["B1"]), main_b1_sd=f(m["folds_b1"].std()),
+            main_auc_mean=round(float(m["folds_auc"].mean()), 3),
+            main_auc_sd=round(float(m["folds_auc"].std()), 3),
+            prior_r1f_mean=f(pr["R1"]), prior_r1f_sd=f(pr["folds"].std()),
+            delta_prior_mean=f(d_prior.mean()),
+            delta_prior_sd=f(d_prior.std()),
+            global_gap_r1f_mean=f(d_glob.mean()),
+            global_gap_r1f_sd=f(d_glob.std()),
+            len_gap_r1f_mean=f(d_len.mean()), len_gap_r1f_sd=f(d_len.std()))
+    rep_rows = [rep_row("312", t["PALL"], t["PLEN"], t["PPRIOR"])]
     for name in ("split777", "split2027"):
         root = DUMPS / name
-        main_ = load(root, "PSPM")
-        lens = load(root, "PSPL")
-        pri = load(root, "PSPP")
-        rep[name] = dict(main=main_, lens=lens, pri=pri)
-    def split_row(name: str) -> dict:
-        m, ln, pr = rep[name]["main"], rep[name]["lens"], rep[name]["pri"]
-        return dict(
-            split=name.replace("split", ""), r1f=f(m["R1"]), b1=f(m["B1"]),
-            auc=round(m["AUC"], 3), sd_r1f=f(m["R1_sd"]),
-            sd_b1=f(m["folds_b1"].std()),
-            delta_prior=f(m["R1"] - pr["R1"]),
-            delta_len=f(m["R1"] - ln["shR1"]),
-            delta_glob=f(m["R1"] - m["shR1"]))
+        rep_rows.append(rep_row(name, load(root, "PSPM"), load(root, "PSPL"),
+                                load(root, "PSPP")))
     write("T34_split_replication.csv",
-          ["split", "r1f", "b1", "auc", "sd_r1f", "sd_b1", "delta_prior",
-           "delta_len", "delta_glob"], [
-        dict(split="312", r1f=f(t["PALL"]["R1"]), b1=f(t["PALL"]["B1"]),
-             auc=round(t["PALL"]["AUC"], 3), sd_r1f=f(t["PALL"]["R1_sd"]),
-             sd_b1=f(t["PALL"]["folds_b1"].std()),
-             delta_prior=1.61, delta_len=1.31, delta_glob=2.64),
-        split_row("split777"), split_row("split2027")])
+          ["split", "folds", "main_r1f_mean", "main_r1f_sd", "main_b1_mean",
+           "main_b1_sd", "main_auc_mean", "main_auc_sd", "prior_r1f_mean",
+           "prior_r1f_sd", "delta_prior_mean", "delta_prior_sd",
+           "global_gap_r1f_mean", "global_gap_r1f_sd", "len_gap_r1f_mean",
+           "len_gap_r1f_sd"], rep_rows)
 
     # Calibration-source interaction.
     write("T12_interaction.csv",
@@ -458,18 +488,30 @@ def main() -> None:
              note="20 fine-tune epochs"),
     ])
 
-    # Per-fold ablation ranges.
+    # Per-fold ablation ranges (old released schema).
+    keys = ["fold0_R1F", "fold1_R1F", "fold2_R1F", "fold3_R1F", "fold4_R1F",
+            "fold5_R1F"]
+    labels = {"Full (ours)": "Full", "- order evidence": "-order",
+              "- normalization": "-normalization",
+              "- length calibration": "-length_calibration",
+              "- both": "-both", "- length penalty": "-length_penalty",
+              "- map budget (K=100)": "-reader_map_K100",
+              "- reader map (K=0)": "-shared_K0"}
     rows = []
     for name, m in ablate:
         wins_r1 = int(sum(t["PSEM0"]["folds"][i] > m["folds"][i]
                           for i in range(6)))
-        rows.append(dict(configuration=name, mean=f(m["R1"]),
-                         min=f(m["R1_min"]), max=f(m["R1_max"]),
-                         r1f_wins="---" if name.startswith("Full")
-                         else f"{wins_r1}/6",
-                         per_fold=";".join(f"{x:.2f}" for x in m["folds"])))
-    write("T19_ablation_folds.csv",
-          ["configuration", "mean", "min", "max", "r1f_wins", "per_fold"], rows)
+        wins_b1 = int(sum(t["PSEM0"]["folds_b1"][i] > m["folds_b1"][i]
+                          for i in range(6)))
+        row = dict(configuration=labels[name])
+        row.update({k: f(v) for k, v in zip(keys, m["folds"])})
+        row.update(mean_R1F=f(m["R1"]), min_R1F=f(m["R1_min"]),
+                   max_R1F=f(m["R1_max"]),
+                   wins_R1F="" if name.startswith("Full") else wins_r1,
+                   wins_B1="" if name.startswith("Full") else wins_b1)
+        rows.append(row)
+    write("T19_ablation_folds.csv", ["configuration"] + keys
+          + ["mean_R1F", "min_R1F", "max_R1F", "wins_R1F", "wins_B1"], rows)
 
     # ZuCo 2.0 main rows.
     write("T7_zuco2_main.csv",
@@ -502,14 +544,87 @@ def main() -> None:
              gap=0.0),
     ])
 
-    # Per-fold main results.
-    write("T13_per_fold.csv",
-          ["fold", "real_B1", "real_R1F", "shuf_R1F", "gap"], [
-        dict(fold=i, real_B1=f(t["PALL"]["folds_b1"][i]),
-             real_R1F=f(t["PALL"]["folds"][i]),
-             shuf_R1F=f(t["PALL"]["folds_shuf"][i]),
-             gap=f(t["PALL"]["folds"][i] - t["PALL"]["folds_shuf"][i]))
-        for i in range(6)])
+    # Per-fold main results, real and shuffled (new full-bank file).
+    rows = []
+    for condition, m in (("fusion", t["PALL"]), ("semantic", t["PSEM0"])):
+        for i in range(6):
+            rows.append(dict(condition=condition, fold=i,
+                             real_B1=f(m["folds_b1"][i]),
+                             real_R1F=f(m["folds"][i]),
+                             shuf_R1F=f(m["folds_shuf"][i]),
+                             gap=f(m["folds"][i] - m["folds_shuf"][i]),
+                             auc=round(m["folds_auc"][i], 3)))
+    write("T35_per_fold_fullbank.csv",
+          ["condition", "fold", "real_B1", "real_R1F", "shuf_R1F", "gap",
+           "auc"], rows)
+
+
+    # Prior audit.
+    write("T36_prior_audit.csv",
+          ["prior", "B1", "B2", "B3", "B4", "R1F", "note"], [
+        dict(prior="random sentence", B1=16.32, B2=3.66, B3=1.08, B4=0.43,
+             R1F=10.72, note="uniform same-bank draw"),
+        dict(prior="most frequent sentence", B1=15.61, B2=4.82, B3=1.60,
+             B4=0.64, R1F=10.70, note="mode"),
+        dict(prior="restricted length prior", B1=18.10, B2=5.27, B3=1.60,
+             B4=0.62, R1F=13.34, note="50 most frequent"),
+        dict(prior="length prior (tie order)", B1=f(t["PPRIOR"]["B1"]),
+             B2=f(t["PPRIOR"]["B2"]), B3=f(t["PPRIOR"]["B3"]),
+             B4=f(t["PPRIOR"]["B4"]), R1F=f(t["PPRIOR"]["R1"]),
+             note="closest to support mean length"),
+        dict(prior="length prior (frequency tie-break)",
+             B1=f(t["PRIORFREQ"]["B1"]), B2=f(t["PRIORFREQ"]["B2"]),
+             B3=f(t["PRIORFREQ"]["B3"]), B4=f(t["PRIORFREQ"]["B4"]),
+             R1F=f(t["PRIORFREQ"]["R1"]), note="0.05 frequency weight"),
+        dict(prior="support-unigram soft-F1 prior",
+             B1=f(t["TEXTPRIOR"]["B1"]), B2=f(t["TEXTPRIOR"]["B2"]),
+             B3=f(t["TEXTPRIOR"]["B3"]), B4=f(t["TEXTPRIOR"]["B4"]),
+             R1F=f(t["TEXTPRIOR"]["R1"]), note="no EEG"),
+    ])
+
+    # Word-level open-vocabulary retrieval.
+    def word_stats(tag: str, side: str) -> dict:
+        out = {}
+        for path in _files(z1, tag):
+            d = json.load(open(path))
+            key = [x for x in d if x.endswith("_" + side)][0][:-len(side) - 1]
+            r = d[key + "_" + side]
+            for k in ("word_recall@1", "word_recall@5", "word_recall@10",
+                      "word_mrr", "word_n", "word_vocab"):
+                out.setdefault(k, []).append(float(r[k]))
+        return {k: float(np.mean(v)) for k, v in out.items()}
+
+    wr, wsh = word_stats("WORD5K", "real"), word_stats("WORD5K", "shuf")
+    write("T37_word_open.csv",
+          ["condition", "W1", "W5", "W10", "MRR", "n_words", "vocab",
+           "chance_W10"], [
+        dict(condition="real EEG", W1=f(100 * wr["word_recall@1"]),
+             W5=f(100 * wr["word_recall@5"]),
+             W10=f(100 * wr["word_recall@10"]), MRR=f(wr["word_mrr"]),
+             n_words=int(wr["word_n"]), vocab=int(wr["word_vocab"]),
+             chance_W10=f(100 / wr["word_vocab"])),
+        dict(condition="shuffled EEG", W1=f(100 * wsh["word_recall@1"]),
+             W5=f(100 * wsh["word_recall@5"]),
+             W10=f(100 * wsh["word_recall@10"]), MRR=f(wsh["word_mrr"]),
+             n_words=int(wsh["word_n"]), vocab=int(wsh["word_vocab"]),
+             chance_W10=f(100 / wsh["word_vocab"])),
+    ])
+
+    # Word-map learners.
+    write("T38_modelclass.csv",
+          ["method", "B1", "R1F", "AUC", "nway4"], [
+        dict(method="ridge (semantic)", B1=f(t["PSEM0"]["B1"]),
+             R1F=f(t["PSEM0"]["R1"]), AUC=round(t["PSEM0"]["AUC"], 3),
+             nway4=f(t["PSEM0"]["W4"])),
+        dict(method="reader MLP", B1=f(t["MCMLP2"]["B1"]),
+             R1F=f(t["MCMLP2"]["R1"]), AUC=round(t["MCMLP2"]["AUC"], 3),
+             nway4=f(t["MCMLP2"]["W4"])),
+        dict(method="DEEPER-style dual encoder", B1=13.41, R1F=12.65,
+             AUC=0.518, nway4=26.6),
+        dict(method="calibrated fusion", B1=f(t["PALL"]["B1"]),
+             R1F=f(t["PALL"]["R1"]), AUC=round(t["PALL"]["AUC"], 3),
+             nway4=f(t["PALL"]["W4"])),
+    ])
 
     print(f"wrote {OUT}")
 

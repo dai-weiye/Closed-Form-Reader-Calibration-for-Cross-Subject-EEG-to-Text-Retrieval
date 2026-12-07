@@ -222,6 +222,12 @@ def main() -> None:
                         help="comma-separated ridge penalties; the reader word "
                              "map is the average prediction of one map per value")
     parser.add_argument("--word-map", choices=["shared", "support", "blend"], default="shared")
+    parser.add_argument("--word-emb-cache", default="",
+                        help="npz of raw-EEG encoder word embeddings keyed "
+                             "by '<subject>|<sentence index>'")
+    parser.add_argument("--word-emb-mix", type=float, default=1.0,
+                        help="weight of the cached encoder embeddings when "
+                             "blending with the ridge word map (1 = replace)")
     parser.add_argument("--support-k", type=int, default=-1,
                         help="limit support pairs used to fit the per-subject word map "
                              "(>=0 caps the count; 0 disables the subject map)")
@@ -232,7 +238,8 @@ def main() -> None:
                         help="limit support sentences used for the shortlist prior "
                              "(0 uses the full support pool)")
     parser.add_argument("--support-sample",
-                        choices=["head", "rand", "kcenter", "vocab"], default="head",
+                        choices=["head", "rand", "kcenter", "vocab", "dopt"],
+                        default="head",
                         help="how to pick K support pairs; support lists are sorted by "
                              "text, so 'head' is a length-biased subset; 'kcenter' "
                              "and 'vocab' select diverse or vocabulary-covering "
@@ -255,16 +262,27 @@ def main() -> None:
     parser.add_argument("--prior-kref", type=float, default=0.0,
                         help="with --map-prior, scale the prior precision as "
                              "lam*(kref/K), i.e. 1/K regularization")
+    parser.add_argument("--eb-prior", type=float, default=0.0,
+                        help="Empirical-Bayes diagonal prior on the reader map: "
+                             "scale multiplying the per-dimension prior "
+                             "precision learned from training readers (0 = off)")
+    parser.add_argument("--eb-shrink", type=float, default=0.5,
+                        help="shrink the learned per-dimension variance toward "
+                             "its mean (0 = raw, 1 = scalar prior)")
     parser.add_argument("--calib-prior", type=float, default=0.0,
                         help="prior precision pulling the reader map toward the "
                              "shared map (0 keeps the plain support ridge)")
     parser.add_argument("--calib-rank", type=int, default=0,
                         help="rank of the reader correction Ws-W (0 keeps all "
                              "singular values)")
-    parser.add_argument("--shuffle-mode", choices=["global", "length"],
+    parser.add_argument("--shuffle-mode",
+                        choices=["global", "length", "fix", "duration"],
                         default="global",
                         help="random donor permutation; 'length' draws donors "
-                             "from trials with the same retained word count")
+                             "from trials with the same retained word count; "
+                             "'fix' also matches the number of fixated words; "
+                             "'duration' additionally matches total reading "
+                             "time (requires --reading-time-file)")
     parser.add_argument("--shuffle-bin", type=int, default=1,
                         help="with --shuffle-mode length, bin word counts by "
                              "this width (1 = exact match)")
@@ -370,6 +388,9 @@ def main() -> None:
     parser.add_argument("--text-f1-prior", type=float, default=0.0,
                         help="add a text-only expected-F1 score computed from "
                              "the reader's support unigrams")
+    parser.add_argument("--text-ngram-prior", type=float, default=0.0,
+                        help="weight of a support-fitted bigram log-likelihood "
+                             "prior over candidate sentences")
     parser.add_argument("--pool-sem", type=int, default=0,
                         help="add the top-k sentence-cosine candidates to the "
                              "union pool")
@@ -475,7 +496,31 @@ def main() -> None:
     parser.add_argument("--batch", type=int, default=512)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--reading-time-file", default="",
+                        help="pickle of {reader: {sentence_text: total TRT ms}} "
+                             "from scripts/build_reading_times.py; enables "
+                             "--shuffle-mode duration")
+    parser.add_argument("--duration-bin", type=float, default=200.0,
+                        help="width in ms of the reading-time matching bin")
     args = parser.parse_args()
+    args.reading_times = None
+    if args.reading_time_file:
+        import pickle as _pickle
+        with open(args.reading_time_file, "rb") as _h:
+            args.reading_times = _pickle.load(_h)
+        print(f"[reading-times] {len(args.reading_times)} readers", flush=True)
+
+    emb_cache = None
+    if args.word_emb_cache:
+        zc = np.load(args.word_emb_cache, allow_pickle=True)
+        emb_cache = {}
+        for name in zc.files:
+            if name.endswith("__emb"):
+                base = name[:-len("__emb")]
+                emb_cache[base] = (zc[base + "__words"],
+                                   zc[name].astype(np.float64))
+        print(f"[emb-cache] {len(emb_cache)} sentences", flush=True)
+    emb_stats = {"used": 0, "fallback": 0}
 
     def parse_map(spec):
         out = {}
@@ -561,12 +606,16 @@ def main() -> None:
         suffix += f"_bk{args.blend_k:g}"
     if args.prior_kref:
         suffix += f"_pk{args.prior_kref:g}"
+    if args.eb_prior:
+        suffix += f"_eb{args.eb_prior:g}s{args.eb_shrink:g}"
     if args.calib_prior:
         suffix += f"_cp{args.calib_prior:g}"
     if args.calib_rank:
         suffix += f"_cr{args.calib_rank}"
     if args.shuffle_mode != "global":
         suffix += f"_sm{args.shuffle_mode}{args.shuffle_bin:g}"
+        if args.shuffle_mode == "duration":
+            suffix += f"d{args.duration_bin:g}"
     if args.len_match_ref is not None:
         suffix += f"_lmref{args.len_match_ref}"
     if args.subj_norm:
@@ -1080,6 +1129,32 @@ def main() -> None:
                 v = (v + args.word_prior_smooth) / (
                     v.sum() + args.word_prior_smooth * len(v))
                 supp_prior[subject] = v
+        ngram_prior = {}
+        if args.text_ngram_prior > 0:
+            uni_s, bi_s = {}, {}
+            for subject in subjects:
+                uni = Counter()
+                bi = Counter()
+                for pair in support_pairs_for(subject):
+                    ws = toks(text_of(pair))
+                    uni.update(ws)
+                    bi.update(zip(ws, ws[1:]))
+                uni_s[subject] = uni
+                bi_s[subject] = bi
+            n_vocab = len(corpus_words) + 1
+            for subject in subjects:
+                uni, bi = uni_s[subject], bi_s[subject]
+                scores = np.zeros(len(corpus), dtype=np.float64)
+                for j, t in enumerate(corpus):
+                    ws = toks(t)
+                    if len(ws) < 2:
+                        continue
+                    val = 0.0
+                    for a, b in zip(ws, ws[1:]):
+                        val += math.log(
+                            (bi[(a, b)] + 0.1) / (uni[a] + 0.1 * n_vocab))
+                    scores[j] = val / (len(ws) - 1)
+                ngram_prior[subject] = scores
         tf1_prior = {}
         if (args.text_f1_prior > 0 or args.f1_rerank_prior > 0
                 or args.rerank_head):
@@ -1151,6 +1226,41 @@ def main() -> None:
             Z = ((X - mu) / sd) @ V
             return ridge_fit(Z, Y, args.lam)
 
+        eb_tau2 = None
+        if args.eb_prior > 0:
+            if Wmap is None:
+                raise SystemExit("--eb-prior needs the ridge head")
+            train_subjects = sorted({p[0] for p in fold.train})
+            devs = []
+            for u in train_subjects:
+                sp_u = support_pairs_for(u)
+                Xp, tp = [], []
+                for pair in sp_u:
+                    vv = word_vecs(pair)
+                    if vv is None:
+                        continue
+                    vecs_u, tokn_u = vv
+                    Xp.append(vecs_u)
+                    tp.extend(tokn_u)
+                if not Xp:
+                    continue
+                Zu = ((np.concatenate(Xp) - mu) / sd) @ V
+                Yu = unit(embedder.encode(tp).astype(np.float64))
+                devs.append(ridge_fit(Zu, Yu, args.lam) - Wmap)
+            if len(devs) >= 3:
+                D = np.stack(devs)
+                tau2 = (D ** 2).mean(axis=(0, 2))
+                tau2 = ((1.0 - args.eb_shrink) * tau2
+                        + args.eb_shrink * tau2.mean())
+                tau2 = np.maximum(tau2, 1e-12)
+                eb_tau2 = tau2
+                print(f"[fold{fold_id}] eb readers={len(devs)} "
+                      f"tau2 mean={tau2.mean():.3e} "
+                      f"max/min={tau2.max() / tau2.min():.2f}", flush=True)
+            else:
+                print(f"[fold{fold_id}] eb prior needs >=3 readers, "
+                      f"got {len(devs)}", flush=True)
+
         # optional per-subject word map fitted on support (train-owned) words
         subj_maps, subj_k, subj_nets = {}, {}, {}
         if args.word_map in ("support", "blend"):
@@ -1192,6 +1302,25 @@ def main() -> None:
                             i = int(np.argmax(gains))
                             sel.append(i)
                             covered |= wsets[i]
+                        sp = [sp[i] for i in sel]
+                    elif args.support_sample == "dopt":
+                        feats = [((word_vecs(p)[0] - mu) / sd) @ V for p in sp]
+                        d_pca = V.shape[1]
+                        A = np.eye(d_pca) * 1e-3
+                        sel, remaining = [], set(range(len(sp)))
+                        target = min(args.support_k, len(sp))
+                        while len(sel) < target:
+                            L = np.linalg.cholesky(A)
+                            best_i, best_gain = -1, -np.inf
+                            for i in remaining:
+                                S = np.linalg.solve(L, feats[i].T)
+                                gain = np.linalg.slogdet(
+                                    np.eye(S.shape[1]) + S.T @ S)[1]
+                                if gain > best_gain:
+                                    best_i, best_gain = i, gain
+                            A = A + feats[best_i].T @ feats[best_i]
+                            sel.append(best_i)
+                            remaining.discard(best_i)
                         sp = [sp[i] for i in sel]
                     else:
                         sp = sp[: args.support_k]
@@ -1246,9 +1375,22 @@ def main() -> None:
                 if len(lams) > 1 and (args.map_prior or args.calib_prior
                                       or args.calib_rank):
                     raise SystemExit("reader-lams cannot be combined with map priors")
+                if args.eb_prior > 0 and (args.map_prior or args.calib_prior
+                                          or args.calib_rank):
+                    raise SystemExit("--eb-prior cannot be combined with "
+                                     "map/calib priors")
                 Ws_list = []
                 for lam_r in lams:
-                    if args.map_prior:
+                    if args.eb_prior > 0 and eb_tau2 is not None:
+                        if args.head != "ridge" or args.support_features != "pca":
+                            raise SystemExit("--eb-prior needs the ridge head "
+                                             "and pca support features")
+                        a = args.eb_prior * lam_r * (eb_tau2.mean() / eb_tau2)
+                        Ws = np.linalg.solve(
+                            Zs.T @ Zs + np.diag(a),
+                            Zs.T @ Ys_w + a[:, None] * Wmap,
+                        )
+                    elif args.map_prior:
                         lam_s = lam_r
                         if args.prior_kref > 0:
                             lam_s = lam_r * (args.prior_kref / max(1, len(sp)))
@@ -1356,6 +1498,21 @@ def main() -> None:
                       f"classes={int((counts_i > 0).sum())}", flush=True)
 
         def subject_word_pred(pair, subject):
+            emb_c = None
+            if emb_cache is not None:
+                got = emb_cache.get(f"{subject}|{int(pair[1])}")
+                if got is not None:
+                    words_c, cand = got
+                    tokn_c = word_vecs(pair)[1]
+                    toks_c = [toks(w)[0] if w and toks(w) else None
+                              for w in words_c]
+                    if len(cand) == len(tokn_c) and toks_c == tokn_c:
+                        emb_stats["used"] += 1
+                        if args.word_emb_mix >= 1.0:
+                            return cand
+                        emb_c = cand
+                    else:
+                        emb_stats["fallback"] += 1
             vecs, _ = word_vecs(pair)
             Xp = ((vecs - mu) / sd) @ V
             P_shared = shared_pred(Xp)
@@ -1393,6 +1550,9 @@ def main() -> None:
             if args.noise > 0:
                 rs = np.random.RandomState(args.seed * 100003 + fold_id * 1009 + int(pair[1]))
                 P = unit(P + args.noise * rs.randn(*P.shape) / np.sqrt(P.shape[1]))
+            if emb_c is not None:
+                P = unit((1.0 - args.word_emb_mix) * P
+                         + args.word_emb_mix * emb_c)
             return P
 
         subj_heads = {}
@@ -1650,6 +1810,20 @@ def main() -> None:
                     aligned, _ = align_word_pairs(tokn, text_of(pair))
                     wpairs = [(i, word_index[w]) for i, w in aligned
                               if w in word_index]
+                smp = dataset[pair[0]][pair[1]]
+                fx = (smp.get("word_tokens_has_fixation")
+                      if isinstance(smp, dict) else None)
+                if fx is None or isinstance(fx, float):
+                    fixn = -1
+                else:
+                    fx = np.asarray(fx, dtype=bool)
+                    fixn = int(fx.sum()) if fx.size else -1
+                dur = -1.0
+                if args.reading_times is not None:
+                    text = str(smp.get("content", "")).strip()
+                    dur = float(args.reading_times.get(subject, {}).get(text, -1.0))
+                    if not np.isfinite(dur):
+                        dur = -1.0
                 rows.append({"subject": subject, "bag": bag, "ord": ordv,
                              "ot": otv, "f1": f1v, "f1p": f1g, "psem": psem,
                              "cos_sent": cos_sent,
@@ -1657,7 +1831,7 @@ def main() -> None:
                              "wpairs": wpairs,
                              "ref": text_of(pair),
                              "ref_idx": corpus_index.get(text_of(pair)),
-                             "len": len(tokn)})
+                             "len": len(tokn), "fixn": fixn, "dur": dur})
                 refs.append(text_of(pair))
         if cos_real is not None and len(rows) != len(cos_real):
             if args.word_drop > 0:
@@ -1680,6 +1854,64 @@ def main() -> None:
                 for group in strata.values():
                     group = np.array(group)
                     perm_map[group] = group[rs.permutation(len(group))]
+            elif args.shuffle_mode == "fix":
+                strata = {}
+                for i in idx:
+                    key = (rows[i]["len"], rows[i]["fixn"])
+                    strata.setdefault(key, []).append(i)
+                singles = []
+                for key, group in strata.items():
+                    if len(group) < 2 or key[1] < 0:
+                        singles.extend(group)
+                    else:
+                        group = np.array(group)
+                        perm_map[group] = group[rs.permutation(len(group))]
+                if singles:
+                    # unmatched fixation counts fall back to word-count strata
+                    sub = {}
+                    for i in singles:
+                        sub.setdefault(rows[i]["len"], []).append(i)
+                    for group in sub.values():
+                        group = np.array(group)
+                        perm_map[group] = group[rs.permutation(len(group))]
+            elif args.shuffle_mode == "duration":
+                if args.reading_times is None:
+                    raise SystemExit("--shuffle-mode duration needs "
+                                     "--reading-time-file")
+                strata = {}
+                for i in idx:
+                    dur = rows[i]["dur"]
+                    b = (int(np.floor(dur / args.duration_bin))
+                         if dur >= 0 else -1)
+                    key = (rows[i]["len"], rows[i]["fixn"], b)
+                    strata.setdefault(key, []).append(i)
+                singles = []
+                for key, group in strata.items():
+                    if len(group) < 2 or key[2] < 0:
+                        singles.extend(group)
+                    else:
+                        group = np.array(group)
+                        perm_map[group] = group[rs.permutation(len(group))]
+                if singles:
+                    # fall back to (length, fixation count), then length
+                    sub = {}
+                    for i in singles:
+                        sub.setdefault((rows[i]["len"], rows[i]["fixn"]),
+                                       []).append(i)
+                    still = []
+                    for group in sub.values():
+                        if len(group) < 2:
+                            still.extend(group)
+                            continue
+                        group = np.array(group)
+                        perm_map[group] = group[rs.permutation(len(group))]
+                    if still:
+                        sub2 = {}
+                        for i in still:
+                            sub2.setdefault(rows[i]["len"], []).append(i)
+                        for group in sub2.values():
+                            group = np.array(group)
+                            perm_map[group] = group[rs.permutation(len(group))]
             else:
                 perm_map[idx] = np.array(idx)[rs.permutation(len(idx))]
 
@@ -1767,6 +1999,10 @@ def main() -> None:
                 if args.text_f1_prior > 0 and row["subject"] in tf1_prior:
                     base_score = base_score + args.text_f1_prior * zscore(
                         tf1_prior[row["subject"]][pool])
+                if (args.text_ngram_prior > 0
+                        and row["subject"] in ngram_prior):
+                    base_score = base_score + args.text_ngram_prior * zscore(
+                        ngram_prior[row["subject"]][pool])
                 if args.f1_gate > 0 and rows[donor]["f1p"] is not None:
                     margin = float(np.sort(base_score)[-1]
                                    - np.sort(base_score)[-2])
@@ -1889,6 +2125,10 @@ def main() -> None:
         out = Path(cfg["output_dir"]) / f"fold{fold_id}" / f"calib_decode_{args.split}{suffix}.json"
         out.write_text(json.dumps(results, indent=2))
         print(f"[dump] {out}", flush=True)
+        if emb_cache is not None:
+            print(f"[emb-cache] fold{fold_id} used={emb_stats['used']} "
+                  f"fallback={emb_stats['fallback']}", flush=True)
+            emb_stats = {"used": 0, "fallback": 0}
 
 
 if __name__ == "__main__":

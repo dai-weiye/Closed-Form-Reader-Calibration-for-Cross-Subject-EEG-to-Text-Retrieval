@@ -1,5 +1,6 @@
 panel,configuration,auc,nway4_acc_pct,nway4_gain_pp,nway4_readers_above_chance,n_readers,r1f,delta_r1f,note
 zuco1,length_prior,0.5,25.0,0.0,0,12,17.72,0.0,no EEG
+zuco1,support_unigram_prior,0.5,25.0,0.0,0,12,19.17,0.0,no EEG
 zuco1,fully_shared,0.496,25.1,0.1,7,12,13.01,-0.01,earlier shortlist protocol
 zuco1,k0_shared_map,0.507,26.4,1.4,8,12,12.69,0.68,earlier shortlist protocol
 zuco1,k100_fusion,0.582,32.47,7.47,11,12,18.82,2.03,"full-bank fusion, 100-sentence map"

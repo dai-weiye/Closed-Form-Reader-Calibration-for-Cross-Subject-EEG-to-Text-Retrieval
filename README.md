@@ -19,26 +19,31 @@ Scores are corpus means over folds.
 |---|---:|---:|---:|---:|---:|
 | Length-only prior (restricted) | 18.10 | 5.27 | 1.60 | 0.62 | 13.34 |
 | Length prior (no EEG) | 18.71 | 5.19 | 1.27 | 0.38 | 17.72 |
+| Support-unigram text prior | 15.17 | 3.48 | 0.89 | 0.38 | **19.17** |
 | Shared ridge (K=0) | 18.09 | 4.23 | 1.24 | 0.46 | 12.65 |
 | WLE-CRD, 100-sentence map | 19.41 | 5.05 | 1.61 | 0.73 | 15.23 |
 | WLE-CRD semantic, full map | **20.62** | **5.88** | **2.05** | **0.90** | 16.05 |
 | Trial-only fusion (alpha=0) | 19.43 | 5.45 | 1.87 | 0.82 | 16.55 |
 | Calibrated fusion (main) | 19.91 | 5.52 | 1.72 | 0.71 | **19.33** |
 
-The length prior ignores EEG and emits one sentence per reader. The calibrated
-fusion scores all 425--427 bank sentences and beats the prior on all five
-metrics; the semantic row keeps higher B-1--B-4. The fusion uses `alpha 0.5`,
-`beta 0.85`, `omega 0.3`, `lambda 0.6` and reaches paired AUC 0.593 and
-four-way accuracy 35.3\% (12/12 readers); the semantic decoder reaches AUC
-0.601.
+Both priors ignore EEG. The length prior emits one sentence per reader; the
+support-unigram prior scores candidates by soft expected F1 under the
+reader's support unigram. The calibrated fusion scores all 425--427 bank
+sentences and reaches 19.33 R-1F and 19.91 B-1: +1.61 R-1F over the length
+prior, but only +0.16 R-1F over the stronger support-unigram prior, with
++4.7 B-1. The fusion uses `alpha 0.5`, `beta 0.85`, `omega 0.3`,
+`lambda 0.6` and reaches paired AUC 0.593 and four-way 35.3\% (12/12).
 
 The primary evidence is the paired real-minus-shuffled gap, not the absolute
 score: the fusion's global-shuffle gap is **+2.64 R-1F** with paired AUC
 0.593 (12/12 readers), and its length-matched gap is **+1.31**. Without the
-support prior (`alpha=0`) the fusion reaches AUC 0.613 at 16.55 R-1F. Absolute
-R-1F on this closed-set task is prior-dominated; the paper reports the paired
-gap, a restricted length-only prior, a same-shortlist no-EEG prior, and a
-calibration/bank lexical-overlap analysis.
+support prior (`alpha=0`) the fusion reaches AUC 0.613 and four-way 39.1\% at
+16.55 R-1F, beating both text priors on B-1--B-4. Absolute R-1F on this
+closed-set task is prior-dominated; `results/tables/T36_prior_audit.csv`
+lists six text-only predictors, and the frequency tie-break alone moves the
+length prior from 17.72 to 12.07. Outside the bank, word-level retrieval
+reaches W@10 9.8\% over 2,701 word types (chance 0.04\%, shuffled 7.8\%;
+`T37_word_open.csv`).
 
 Two independent six-fold reproduction manifests (`data/manifests/split777.json`
 and `split2027.json`; no shared readers or test sentences with the reported

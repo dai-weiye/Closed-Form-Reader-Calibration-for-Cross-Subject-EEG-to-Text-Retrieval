@@ -3,6 +3,7 @@ Random sentence,prior,16.32,3.66,1.08,0.43,10.72,uniform same-bank draw
 Most frequent sentence,prior,15.61,4.82,1.6,0.64,10.7,mode
 Length-only prior (restricted),prior,18.1,5.27,1.6,0.62,13.34,50 most frequent; validation-selected
 Length prior (no EEG),prior,18.71,5.19,1.27,0.38,17.72,reader support mean; one sentence per reader
+Support-unigram text prior,prior,15.17,3.48,0.89,0.38,19.17,soft-F1 under support unigram; no EEG
 Shared ridge (K=0),EEG,18.09,4.23,1.24,0.46,12.65,no reader map; full bank
 WLE-CRD (K=100 map),EEG,19.41,5.05,1.61,0.73,15.23,100-sentence reader map
 WLE-CRD semantic (full map),EEG,20.62,5.88,2.05,0.9,16.05,full-bank scoring; AUC 0.601

@@ -1,0 +1,3 @@
+condition,W1,W5,W10,MRR,n_words,vocab,chance_W10
+real EEG,2.35,6.99,9.98,0.05,1982,2701,0.04
+shuffled EEG,1.98,5.41,7.79,0.04,1412,2701,0.04

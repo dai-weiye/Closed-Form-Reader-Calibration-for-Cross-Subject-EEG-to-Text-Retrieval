@@ -1,0 +1,7 @@
+prior,B1,B2,B3,B4,R1F,note
+random sentence,16.32,3.66,1.08,0.43,10.72,uniform same-bank draw
+most frequent sentence,15.61,4.82,1.6,0.64,10.7,mode
+restricted length prior,18.1,5.27,1.6,0.62,13.34,50 most frequent
+length prior (tie order),18.71,5.19,1.27,0.38,17.72,closest to support mean length
+length prior (frequency tie-break),18.08,5.42,1.68,0.74,12.07,0.05 frequency weight
+support-unigram soft-F1 prior,15.17,3.48,0.89,0.38,19.17,no EEG
