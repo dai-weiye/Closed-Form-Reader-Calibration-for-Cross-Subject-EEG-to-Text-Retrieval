@@ -36,9 +36,13 @@ prior, but only +0.16 R-1F over the stronger support-unigram prior, with
 
 The primary evidence is the paired real-minus-shuffled gap, not the absolute
 score: the fusion's global-shuffle gap is **+2.64 R-1F** with paired AUC
-0.593 (12/12 readers), and its length-matched gap is **+1.31**. Without the
-support prior (`alpha=0`) the fusion reaches AUC 0.613 and four-way 39.1\% at
-16.55 R-1F, beating both text priors on B-1--B-4. Absolute R-1F on this
+0.593 (12/12 readers); the length- and fixation-matched gaps are +1.31 and
++1.30, and matching total reading time (200-ms bins) leaves **+0.97** with
+AUC 0.534 (9/12; +0.88 at 500-ms bins). Without the support prior
+(`alpha=0`) the fusion reaches AUC 0.613 and four-way 39.1\% at 16.55 R-1F;
+its gaps are **+1.56** (fixation-matched) and **+1.01** (reading-time-
+matched, 200 ms), with AUC 0.584 and 0.553 and all 12 readers above 0.5,
+beating both text priors on B-1--B-4. Absolute R-1F on this
 closed-set task is prior-dominated; `results/tables/T36_prior_audit.csv`
 lists six text-only predictors, and the frequency tie-break alone moves the
 length prior from 17.72 to 12.07. Outside the bank, word-level retrieval
@@ -149,7 +153,11 @@ for fold in 0 1 2 3 4 5; do
 done
 ```
 
-Add `--shuffle-mode length` for the length-matched donor control. For the
+Add `--shuffle-mode length` for the length-matched donor control. Pass
+`--shuffle-mode duration --duration-bin 200 --reading-time-file
+data/reading_times.pkl` for the reading-time-matched control; the pickle maps
+each reader to sentence total reading times and is regenerated from the raw
+ZuCo mats with `scripts/extract_trt_mat5.py`. For the
 ZuCo 2.0 replication use `configs/zuco2_wle.yaml` and the dumps under
 `results/final_fullbank/zuco2/`. The significance script reads the real and shuffled
 dumps:
@@ -180,6 +188,9 @@ python scripts/calibration_overlap_analysis.py \
   tables (ZuCo 1.0, ZuCo 2.0, and the two replication manifests).
 - `scripts/refresh_fullbank_tables.py`: regenerates the final CSVs from those
   dumps.
+- `data/reading_times.pkl` and `scripts/extract_trt_mat5.py`: per-sentence
+  reading times for the strictest donor control, extracted from the raw ZuCo
+  mats (NR/TSR) by a streaming MAT v5 reader.
 - `results/json/`: aggregate metrics and subject-level significance tests.
 - `results/per_fold/`: final per-row predictions for all six folds, with the
   real and length-shuffled conditions in the same JSON.
@@ -190,8 +201,8 @@ The task is closed-set retrieval over about 425 training sentences. Test
 references are never in the bank, so scores measure similarity to the nearest
 bank sentence rather than open-vocabulary generation. Absolute lexical scores
 in this setting are strongly influenced by sentence length and bank priors.
-The paper therefore reports a paired real-minus-shuffled gap, a length-matched
-donor control, a restricted length-only prior, and a same-shortlist no-EEG
+The paper therefore reports a paired real-minus-shuffled gap, length-, fixation- and
+reading-time-matched donor controls, a restricted length-only prior, and a same-shortlist no-EEG
 prior. Results on ZuCo 2.0 replicate the full-bank fusion with a positive
 lexical endpoint (+2.45 R-1F over the semantic decoder, p=0.031) and a small
 AUC gain (+0.017, p=0.47).

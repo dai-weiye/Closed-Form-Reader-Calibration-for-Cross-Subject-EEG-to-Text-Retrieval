@@ -35,16 +35,19 @@ def main() -> None:
         raise SystemExit("no raw ZuCo mats under data/raw/ZuCo")
     for path in files:
         subject = re.search(r"results([A-Z0-9]+)_", Path(path).name).group(1)
-        mat = sio.loadmat(path, squeeze_me=True, struct_as_record=False)
+        mat = sio.loadmat(
+            path, squeeze_me=True, struct_as_record=False,
+            variable_names=["sentenceData"],
+        )
         rows = {}
         for sentence in mat["sentenceData"]:
             content = str(getattr(sentence, "content", "")).strip()
             if content:
                 rows[content] = total_trt(sentence)
         out.setdefault(subject, {}).update(rows)
-        print(f"{subject} {Path(path).name}: {len(rows)} sentences")
+        print(f"{subject} {Path(path).name}: {len(rows)} sentences", flush=True)
     Path("data/reading_times.pkl").write_bytes(pickle.dumps(out))
-    print(f"wrote data/reading_times.pkl ({sum(len(v) for v in out.values())} entries)")
+    print(f"wrote data/reading_times.pkl ({sum(len(v) for v in out.values())} entries)", flush=True)
 
 
 if __name__ == "__main__":

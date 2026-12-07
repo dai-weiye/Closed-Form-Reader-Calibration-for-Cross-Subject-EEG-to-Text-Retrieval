@@ -6,6 +6,10 @@ condition,B1,B2,B3,B4,R1F,R1F_shuf,folds,source
 "semantic, length-matched shuffle",19.23,4.76,1.48,0.65,14.53,,6,results/final_fullbank/zuco1
 "fusion, length-matched shuffle",18.83,4.68,1.33,0.49,18.02,,6,results/final_fullbank/zuco1
 "fusion, length+fixation-matched shuffle",18.88,4.74,1.37,0.5,18.02,,6,results/final_fullbank/zuco1
+"fusion, reading-time-matched shuffle (200 ms)",19.2,4.81,1.39,0.54,18.35,,6,results/final_fullbank/zuco1
+"fusion, reading-time-matched shuffle (500 ms)",19.28,4.87,1.48,0.55,18.44,,6,results/final_fullbank/zuco1
+"EEG-only (alpha=0), fixation-matched shuffle",18.3,4.49,1.35,0.56,14.99,,6,results/final_fullbank/zuco1
+"EEG-only (alpha=0), reading-time-matched shuffle (200 ms)",18.55,4.81,1.49,0.55,15.54,,6,results/final_fullbank/zuco1
 "support-unigram text prior, real (no EEG)",15.17,3.48,0.89,0.38,19.17,,6,results/final_fullbank/zuco1
 wrong-subject state (semantic),18.55,4.8,1.37,0.48,14.66,,6,results/final_fullbank/zuco1
 oracle text (ceiling),25.83,12.05,7.22,5.08,22.38,,6,reference-assisted retrieval
