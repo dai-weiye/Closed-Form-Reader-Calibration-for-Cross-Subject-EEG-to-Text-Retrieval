@@ -1,7 +1,8 @@
 condition,bleu1,r1f,auc,nway4_acc_pct,readers,n_readers,note
-real EEG,20.62,15.97,0.584,34.6,12,12,full calibration
-K=0 normalization,17.87,12.69,0.507,26.4,8,12,shared map
-K=50,19.37,14.70,0.556,31.4,11,12,50-sentence map
-wrong-subject map,18.29,14.65,0.515,26.7,8,12,foreign map own state
-both rotated,18.78,14.63,0.493,25.3,5,12,foreign map foreign state
-random bank,14.67,14.68,0.537,28.2,10,12,2000 random sentences
+"semantic, full calibration",20.62,16.05,0.601,35.32,11,12,full bank
+K=0 shared map,18.09,12.65,0.494,24.79,6,12,full bank
+K=50 map,19.5,14.85,0.57,33.25,9,12,full bank
+wrong-subject state,18.55,14.66,0.558,31.46,11,12,"own map, foreign state"
+both rotated,18.47,14.57,0.503,25.59,5,12,"foreign map, foreign state"
+"distractor bank (2,426)",19.66,19.27,0.564,31.68,12,12,"fusion; 2,000 Brown sentences"
+distractor-bank prior,19.51,13.45,0.5,25.0,0,12,"no EEG; 2,426 candidates"

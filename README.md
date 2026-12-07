@@ -18,31 +18,33 @@ Scores are corpus means over folds.
 | Method | B-1 | B-2 | B-3 | B-4 | R-1F |
 |---|---:|---:|---:|---:|---:|
 | Length-only prior (restricted) | 18.10 | 5.27 | 1.60 | 0.62 | 13.34 |
-| Same-shortlist length prior | 18.71 | 5.19 | 1.27 | 0.38 | **17.72** |
-| Fully shared ridge | 17.66 | 4.43 | 1.43 | 0.58 | 13.01 |
-| WLE-CRD, 100-sentence map | 20.13 | 5.35 | 1.67 | 0.63 | 15.11 |
-| WLE-CRD semantic, full calibration | **20.62** | **5.84** | **2.10** | **0.93** | 15.97 |
-| Fusion, frequency/length shortlist | 20.78 | 5.73 | 1.84 | 0.71 | 18.41 |
-| Union-pool fusion (main) | 19.81 | 5.51 | 1.74 | 0.72 | **19.35** |
+| Length prior (no EEG) | 18.71 | 5.19 | 1.27 | 0.38 | 17.72 |
+| Shared ridge (K=0) | 18.09 | 4.23 | 1.24 | 0.46 | 12.65 |
+| WLE-CRD, 100-sentence map | 19.41 | 5.05 | 1.61 | 0.73 | 15.23 |
+| WLE-CRD semantic, full map | **20.62** | **5.88** | **2.05** | **0.90** | 16.05 |
+| Trial-only fusion (alpha=0) | 19.43 | 5.45 | 1.87 | 0.82 | 16.55 |
+| Calibrated fusion (main) | 19.91 | 5.52 | 1.72 | 0.71 | **19.33** |
 
-The same-shortlist prior ignores EEG and emits one sentence per reader. The
-union-pool fusion beats it on all five metrics; the semantic row keeps higher
-B-1--B-4. The fusion uses `alpha 0.5`, `beta 0.85`, `omega 0.3`, `lambda 0.6`.
+The length prior ignores EEG and emits one sentence per reader. The calibrated
+fusion scores all 425--427 bank sentences and beats the prior on all five
+metrics; the semantic row keeps higher B-1--B-4. The fusion uses `alpha 0.5`,
+`beta 0.85`, `omega 0.3`, `lambda 0.6` and reaches paired AUC 0.593 and
+four-way accuracy 35.3\% (12/12 readers); the semantic decoder reaches AUC
+0.601.
 
 The primary evidence is the paired real-minus-shuffled gap, not the absolute
-score: the fusion's global-shuffle gap is **+2.48 R-1F** with paired AUC
-0.584 (12/12 readers), and its length-matched gap is **+1.22**. Without the
-support prior (`alpha=0`) the fusion reaches AUC 0.584, matching the semantic
-decoder, at 16.45 R-1F. The union pool raises R-1F to 19.35. Absolute R-1F
-on this closed-set task is prior-dominated; the paper reports the paired gap,
-a restricted length-only prior, a same-shortlist no-EEG prior, and a
+score: the fusion's global-shuffle gap is **+2.64 R-1F** with paired AUC
+0.593 (12/12 readers), and its length-matched gap is **+1.31**. Without the
+support prior (`alpha=0`) the fusion reaches AUC 0.613 at 16.55 R-1F. Absolute
+R-1F on this closed-set task is prior-dominated; the paper reports the paired
+gap, a restricted length-only prior, a same-shortlist no-EEG prior, and a
 calibration/bank lexical-overlap analysis.
 
 Two independent six-fold reproduction manifests (`data/manifests/split777.json`
 and `split2027.json`; no shared readers or test sentences with the reported
-split) give 19.20 and 19.24 R-1F and AUC 0.584 and 0.627, beating the matched
-no-EEG prior in all 12 folds. Aggregation: `scripts/split_replication.py`;
-dumps: `results/replication/`; summary: `results/tables/T34_split_replication.csv`.
+split) give 19.11 and 19.23 R-1F and AUC 0.583 and 0.624, beating the matched
+no-EEG prior in all 12 folds. Dumps: `results/final_fullbank/split777/` and
+`split2027/`; summary: `results/tables/T34_split_replication.csv`.
 
 ## Repository layout
 
@@ -133,7 +135,7 @@ for fold in 0 1 2 3 4 5; do
   python scripts/wbag_decode.py \
     --config configs/anchor_recipe.yaml \
     --split test --folds "$fold" \
-    --pool union --topm 50 --beta 0.85 \
+    --pool all --beta 0.85 \
     --word-map support --test-support all \
     --subj-norm --len-source eeg --len-scale 1.0 \
     --order-weight 0.3 --order-window 1 --gamma 0.2 \
@@ -144,7 +146,7 @@ done
 
 Add `--shuffle-mode length` for the length-matched donor control. For the
 ZuCo 2.0 replication use `configs/zuco2_wle.yaml` and the dumps under
-`results/dumps/zuco2/`. The significance script reads the real and shuffled
+`results/final_fullbank/zuco2/`. The significance script reads the real and shuffled
 dumps:
 
 ```bash
@@ -166,9 +168,13 @@ python scripts/calibration_overlap_analysis.py \
 
 ## Results files
 
-- `results/tables/T1_main_results.csv` through `T30_random_bank.csv`:
-  paper tables, including the main results, controls, ablations, per-fold
-  ranges, whole-session budgets, ZuCo 2.0, and the external bank.
+- `results/tables/T1_main_results.csv` through `T34_split_replication.csv`:
+  paper tables. T1--T3, T5, T7, T12, T19, T25, T27 and T31--T35 are regenerated
+  from the final full-bank dumps; remaining files document earlier protocols.
+- `results/final_fullbank/`: six-fold test dumps behind the full-bank paper
+  tables (ZuCo 1.0, ZuCo 2.0, and the two replication manifests).
+- `scripts/refresh_fullbank_tables.py`: regenerates the final CSVs from those
+  dumps.
 - `results/json/`: aggregate metrics and subject-level significance tests.
 - `results/per_fold/`: final per-row predictions for all six folds, with the
   real and length-shuffled conditions in the same JSON.
@@ -181,8 +187,9 @@ bank sentence rather than open-vocabulary generation. Absolute lexical scores
 in this setting are strongly influenced by sentence length and bank priors.
 The paper therefore reports a paired real-minus-shuffled gap, a length-matched
 donor control, a restricted length-only prior, and a same-shortlist no-EEG
-prior. Results on ZuCo 2.0 replicate the full recipe with a positive lexical and
-semantic endpoint (+0.98 R-1F, p=0.0034).
+prior. Results on ZuCo 2.0 replicate the full-bank fusion with a positive
+lexical endpoint (+2.45 R-1F over the semantic decoder, p=0.031) and a small
+AUC gain (+0.017, p=0.47).
 
 ## Citation
 

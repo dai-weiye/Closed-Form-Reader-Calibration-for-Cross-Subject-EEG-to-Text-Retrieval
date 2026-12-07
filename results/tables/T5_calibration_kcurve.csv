@@ -1,7 +1,8 @@
 K,seed,R1F,R1F_shuf,delta,folds,source
-0,n/a,12.69,12.01,0.68,6,shared map with reader state
-5,mean,12.67,12.08,0.60,6,random support subset
-10,mean,13.49,12.33,1.16,6,random support subset
-20,mean,13.95,12.65,1.30,6,random support subset
-50,mean,14.70,13.57,1.12,6,random support subset
-100,n/a,15.11,13.18,1.94,6,100-sentence budget
+0,n/a,12.65,12.13,0.52,6,full-bank semantic; random support subset
+5,mean,12.48,12.03,0.44,6,full-bank semantic; random support subset
+10,mean,13.3,12.25,1.05,6,full-bank semantic; random support subset
+20,mean,13.48,12.41,1.07,6,full-bank semantic; random support subset
+50,mean,14.85,13.3,1.54,6,full-bank semantic; random support subset
+100,n/a,15.23,13.72,1.51,6,full-bank semantic; random support subset
+full,n/a,16.05,13.14,2.91,6,full-bank semantic; random support subset

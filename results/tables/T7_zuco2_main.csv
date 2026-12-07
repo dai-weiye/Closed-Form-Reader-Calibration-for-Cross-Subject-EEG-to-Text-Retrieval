@@ -1,10 +1,3 @@
-condition,B1,B2,B3,B4,R1F,WER,source
-full recipe real,18.82,4.09,0.95,0.39,13.59,1.116,zuco2_finalrecipe_base_sig.json
-full recipe shuffled,17.38,3.56,0.98,0.43,12.63,1.233,zuco2_finalrecipe_base_sig.json
-external bank 805 real,19.12,4.45,1.30,0.56,13.78,1.085,zuco2_finalrecipe_xb_sig.json
-external bank 805 shuffled,17.55,3.56,0.87,0.36,12.82,1.211,zuco2_finalrecipe_xb_sig.json
-map-only real,17.75,4.29,1.65,0.94,12.85,1.156,zuco2_table_final.json
-map-only shuffled,17.47,4.12,1.32,0.66,12.60,1.158,zuco2_table_final.json
-mode sentence,16.55,4.52,1.05,0.51,12.43,1.281,zuco2_table_final.json
-same-bank random,15.57,3.01,0.76,0.33,10.18,1.205,zuco2_table_final.json
-oracle text (ceiling),22.25,8.32,3.88,2.16,19.28,1.171,zuco2_table_final.json
+setting,B1,B2,B3,B4,R1F,AUC,nway4,readers,n_readers
+full recipe semantic,18.14,3.79,0.84,0.31,13.47,0.561,29.68,14,18
+full-bank fusion,20.18,4.47,1.06,0.41,15.92,0.576,33.33,16,18

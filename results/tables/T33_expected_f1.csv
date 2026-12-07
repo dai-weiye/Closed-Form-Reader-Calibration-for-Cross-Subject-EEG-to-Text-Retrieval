@@ -1,8 +1,6 @@
 setting,B1,R1F,AUC,nway4,gap,note
-"semantic (beta=1,lambda=0)",20.62,15.97,0.584,34.6,2.59,six-fold test
-fusion alpha=0 (no prior),20.41,16.45,0.584,34.2,2.59,beta .85 omega .3 lambda .6
-fusion alpha=0.3,20.7,17.91,0.561,32.0,2.48,12/12 AUC
-fusion alpha=0.5 (shortlist),20.78,18.41,0.558,31.6,2.49,12/12 AUC
-union-pool fusion alpha=0.5,19.81,19.35,0.584,34.8,2.48,five-stream union; 12/12
-length prior (no EEG),18.71,17.72,0.495,24.3,0.0,text only
-zuco2 union-pool fusion,20.15,15.98,0.565,33.3,1.12,17/18
+"semantic (beta=1,lambda=0)",20.62,16.05,0.601,35.32,2.91,full bank; six-fold test
+fusion alpha=0 (no prior),19.43,16.55,0.612,39.07,3.09,trial-only endpoint
+fusion alpha=0.5 (main),19.91,19.33,0.593,35.28,2.64,beta .85 omega .3 lambda .6
+length prior (no EEG),18.71,17.72,0.5,25.0,0.0,text only
+zuco2 fusion,20.18,15.92,0.576,33.33,1.32,unstemmed paired

@@ -1,14 +1,9 @@
-configuration,B1,B2,B3,B4,R1F,R1F_shuf,R1F_sd,in_paper,note
-Full,19.11,5.2,1.81,0.72,14.78,13.92,0.42,yes,headline configuration
-- word evidence (beta=0),17.46,4.29,1.37,0.5,12.07,11.32,0.74,yes,sentence-level EEG cosine only
-- calibration map,17.71,4.34,1.21,0.43,12.72,12.79,0.94,yes,shared map only; also the K=0 point
-- length prior,15.13,3.67,1.24,0.49,13.99,13.06,0.4,yes,predicted length drifts 21.2 -> 28-37
-frequency-only pool,19.25,4.91,1.72,0.68,14.29,13.26,,appendix,validation rejects it; B-1 +0.14 n.s.
-MLP shared (matched interface),18.52,4.7,1.17,0.39,14.69,14.78,,appendix,no calibration; dRF -0.09
-MLP + calibration,19.11,5.2,1.81,0.72,14.77,13.92,,appendix,matched neural head + subject map
-MLP blended with shared,18.43,5.05,1.69,0.65,14.71,14.5,,appendix,dRF +0.21
-subject whitening,19.31,5.22,1.64,0.63,14.37,13.41,,rejected,"rejected: validation gain, test loss"
-"MAP prior, K=5",17.95,4.55,1.48,0.61,12.11,11.79,,rejected,"rejected: absolute only, delta not raised"
-"MAP prior, K=10",17.9,4.46,1.49,0.62,12.67,12.48,,rejected,"rejected: absolute only, delta not raised"
-"MAP prior, K=20",18.53,4.85,1.62,0.65,13.65,13.07,,rejected,"rejected: absolute only, delta not raised"
-"MAP prior, K=50",18.81,5.15,1.65,0.63,14.33,13.7,,rejected,"rejected: absolute only, delta not raised"
+configuration,B1,B2,B3,B4,R1F,R1F_shuf,R1F_sd,note
+Full (ours),20.62,5.88,2.05,0.9,16.05,13.14,0.64,full-bank scoring; semantic decoder
+- order evidence,20.09,5.43,1.8,0.75,15.21,13.02,0.83,full-bank scoring; semantic decoder
+- normalization,20.05,5.41,1.66,0.69,15.91,13.56,0.76,full-bank scoring; semantic decoder
+- length calibration,19.43,5.43,1.88,0.81,15.04,13.31,0.91,full-bank scoring; semantic decoder
+- both,18.23,4.97,1.41,0.46,15.14,13.78,0.67,full-bank scoring; semantic decoder
+- length penalty,16.71,4.68,1.67,0.72,15.19,13.31,0.48,full-bank scoring; semantic decoder
+- reader map (K=0),18.09,4.23,1.24,0.46,12.65,12.13,0.99,full-bank scoring; semantic decoder
+- map budget (K=100),19.41,5.05,1.61,0.73,15.23,13.72,0.55,full-bank scoring; semantic decoder
