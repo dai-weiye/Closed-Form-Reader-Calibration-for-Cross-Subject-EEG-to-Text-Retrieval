@@ -270,9 +270,29 @@ Significance is a trial-level paired t-test plus a subject-level sign test;
 with frozen CBraMod features the length-matched gap is +1.08 R-1F (9/9
 subjects, p = 3.9e-29) and the global gap +1.17 (p = 7.1e-33).
 
+### Calibration budget and neural word map
+
+```bash
+python scripts/run_audit_extensions.py             # 60 decodes: ridge K sweep + MLP donors
+python scripts/analyze_audit_extensions.py         # results/final_tables/T49, T50
+python scripts/build_calibration_budget_tables.py  # appendix tables from T49/T50
+```
+
+The trial-EEG endpoint (no support prior) is rerun on six folds with
+`--support-k` in 0, 5, 10, 20, 50, 100 and full under reading-time-matched
+donors, and the reader MLP is audited under global, length-matched, and
+reading-time-matched donors. The reading-time-matched ridge gap is +0.21,
++0.03, and +0.25 through K=10, +0.43 at K=20, +0.84 at K=50, and +1.01 at
+full calibration (concordance 0.553, 11/12 readers with a positive mean gap,
+subject-level p=5.2e-4). The MLP audit remains positive and significant under
+all three donors (+2.34, +1.07, +0.64; concordance 0.584, 0.561, 0.527;
+subject-level p=4.0e-7, 3.4e-5, 3.7e-3), so the paired profile is not specific
+to ridge. Numbers are in `results/final_tables/T49_calibration_budget.csv` and
+`T50_neural_baseline_audit.csv`; Figure 3B overlays the T49 curve.
+
 ## Results files
 
-- `results/tables/T1_main_results.csv` through `T45_cbramod_audit.csv`:
+- `results/tables/T1_main_results.csv` through `T50_neural_baseline_audit.csv`:
   paper tables. T1--T3, T5, T7, T12, T19, T25, T27 and T31--T35 are regenerated
   from the final full-bank dumps; remaining files document earlier protocols.
 - `results/final_fullbank/`: six-fold test dumps behind the full-bank paper
@@ -294,6 +314,7 @@ subjects, p = 3.9e-29) and the global gap +1.17 (p = 7.1e-33).
 - `scripts/run_replica_duration.sh`, `scripts/analyze_replica_duration.py`,
   and `scripts/build_pooled_replication.py`: pooled fold-level inference across
   the three manifests (`T43_pooled_replication.csv`).
+- `results/final_tables/T49_calibration_budget.csv` and `T50_neural_baseline_audit.csv`; `scripts/run_audit_extensions.py`, `scripts/analyze_audit_extensions.py`, `scripts/build_calibration_budget_tables.py`: calibration-budget curve and reader-MLP donor audit.
 - `results/cbramod_audit/`: six-fold word-map-only decodes for the frozen CBraMod
   audit and its spectral-ridge control under global, length-matched, and
   reading-time-matched donors; `cache/fold*.npz` holds the calibrated per-reader
