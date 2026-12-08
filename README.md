@@ -290,9 +290,26 @@ subject-level p=4.0e-7, 3.4e-5, 3.7e-3), so the paired profile is not specific
 to ridge. Numbers are in `results/final_tables/T49_calibration_budget.csv` and
 `T50_neural_baseline_audit.csv`; Figure 3B overlays the T49 curve.
 
+### End-to-end retrieval-trained encoder
+
+```bash
+python scripts/train_retrieval_encoder.py --fold 0   # repeat for folds 1-5
+python scripts/analyze_retrieval_audit.py            # T51
+```
+
+A one-layer Transformer over frozen CBraMod word features is trained with
+an InfoNCE loss over the ~425-sentence bank on the training readers, then
+fine-tuned on each test reader's support sentences. The absolute score is
+lower (10.96 stemmed R-1F), but every donor contrast is positive in 6/6
+folds: +1.68 under global donors (concordance 0.578, 12/12 readers), +0.93
+under length matching (0.537, 10/12), and +0.87 under reading-time matching
+(0.536, 12/12; subject-level p=1.3e-4). Per-trial predictions are in
+`results/sent_retrieval/`, and the summary is
+`results/final_tables/T51_retrieval_audit.csv`.
+
 ## Results files
 
-- `results/tables/T1_main_results.csv` through `T50_neural_baseline_audit.csv`:
+- `results/tables/T1_main_results.csv` through `T51_retrieval_audit.csv`:
   paper tables. T1--T3, T5, T7, T12, T19, T25, T27 and T31--T35 are regenerated
   from the final full-bank dumps; remaining files document earlier protocols.
 - `results/final_fullbank/`: six-fold test dumps behind the full-bank paper
@@ -314,6 +331,7 @@ to ridge. Numbers are in `results/final_tables/T49_calibration_budget.csv` and
 - `scripts/run_replica_duration.sh`, `scripts/analyze_replica_duration.py`,
   and `scripts/build_pooled_replication.py`: pooled fold-level inference across
   the three manifests (`T43_pooled_replication.csv`).
+- `results/final_tables/T51_retrieval_audit.csv`, `results/sent_retrieval/`; `scripts/train_retrieval_encoder.py`, `scripts/analyze_retrieval_audit.py`: end-to-end retrieval-trained encoder and its donor audit.
 - `results/final_tables/T49_calibration_budget.csv` and `T50_neural_baseline_audit.csv`; `scripts/run_audit_extensions.py`, `scripts/analyze_audit_extensions.py`, `scripts/build_calibration_budget_tables.py`: calibration-budget curve and reader-MLP donor audit.
 - `results/cbramod_audit/`: six-fold word-map-only decodes for the frozen CBraMod
   audit and its spectral-ridge control under global, length-matched, and
