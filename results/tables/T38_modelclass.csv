@@ -1,5 +1,6 @@
 method,B1,R1F,AUC,nway4
 ridge (semantic),20.62,16.05,0.601,35.32
-reader MLP,20.23,15.84,0.546,30.87
+reader MLP (one budget),20.23,15.84,0.545,30.87
+reader MLP (tuned 512/40),20.14,15.75,0.546,30.65
 DEEPER-style dual encoder,13.41,12.65,0.518,26.6
 calibrated fusion,19.91,19.33,0.593,35.28

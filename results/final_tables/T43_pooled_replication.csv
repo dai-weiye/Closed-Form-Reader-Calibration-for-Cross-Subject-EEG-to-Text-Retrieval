@@ -1,0 +1,3 @@
+contrast,folds,mean_gap,positive,exact_p,rep_folds,rep_mean_gap,rep_positive,rep_exact_p
+"fusion, length-matched",18,0.958,18,7.63e-06,12,0.785,12,4.88e-04
+"trial-EEG, reading-time-matched",18,1.287,17,1.53e-05,12,1.423,12,4.88e-04

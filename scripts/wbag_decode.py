@@ -214,6 +214,9 @@ def main() -> None:
                              "or their average")
     parser.add_argument("--dump-suffix", default="_topm100_dump",
                         help="suffix of the calib_decode dump holding cosine rows")
+    parser.add_argument("--allow-missing-cosine", action="store_true",
+                        help="continue without the sentence-cosine dump when it "
+                             "is not needed (no neighbour prior or sent ridge)")
     parser.add_argument("--out-tag", default="",
                         help="extra tag appended to the output filename")
     parser.add_argument("--pca", type=int, default=200)
@@ -276,11 +279,12 @@ def main() -> None:
                         help="rank of the reader correction Ws-W (0 keeps all "
                              "singular values)")
     parser.add_argument("--shuffle-mode",
-                        choices=["global", "length", "fix", "duration"],
+                        choices=["global", "length", "fix", "fixsum", "duration"],
                         default="global",
                         help="random donor permutation; 'length' draws donors "
                              "from trials with the same retained word count; "
                              "'fix' also matches the number of fixated words; "
+                             "'fixsum' also matches the total fixation count; "
                              "'duration' additionally matches total reading "
                              "time (requires --reading-time-file)")
     parser.add_argument("--shuffle-bin", type=int, default=1,
@@ -375,6 +379,16 @@ def main() -> None:
     parser.add_argument("--f1-lenref", type=float, default=0.0,
                         help="expected reference length in the F1 denominator; "
                              "0 uses the reader's support mean length")
+    parser.add_argument("--count-source",
+                        choices=["self", "donor", "cross", "support", "random"],
+                        default="self",
+                        help="retained word count for the F1 denominator and "
+                             "the EEG length prior: the trial's own count, the "
+                             "donor trial's count, the crossed assignment "
+                             "(real EEG with donor count, donor EEG with real "
+                             "count), the reader's support mean, or an "
+                             "independently shuffled count held fixed across "
+                             "the real and donor conditions")
     parser.add_argument("--word-prior-alpha", type=float, default=0.0,
                         help="mix the EEG word posterior with the reader's "
                              "support unigram distribution (0 = EEG only, "
@@ -1093,7 +1107,7 @@ def main() -> None:
             d = json.load(open(dump_path))
             rk = next(k for k in d if k.endswith("_real") and "cos_rows" in d[k])
             cos_real = np.asarray(d[rk]["cos_rows"], dtype=np.float64)
-        elif args.beta != 1:
+        elif args.beta != 1 and not args.allow_missing_cosine:
             raise SystemExit(
                 f"fold{fold_id}: missing {dump_path}; use --beta 1 to run "
                 "without the sentence-cosine dump")
@@ -1741,6 +1755,7 @@ def main() -> None:
                 ])
                 f1v = None
                 f1g = None
+                covv = None
                 if args.decode == "f1" or args.rerank_head:
                     logits = (P @ word_emb.T) / args.f1_tau
                     logits -= logits.max(axis=1, keepdims=True)
@@ -1785,6 +1800,7 @@ def main() -> None:
                             pbar = (1.0 - na) * pbar + na * qn
                     ids_list = cand_word_ids if args.f1_dup else cand_unique_ids
                     cov = np.array([pbar[ids].sum() for ids in ids_list])
+                    covv = cov
                     # Sum_w pbar_w = 1, so the expected-F1 surrogate reduces
                     # to 2*coverage/(len + expected reference length).
                     if args.f1_lenref > 0:
@@ -1829,6 +1845,15 @@ def main() -> None:
                 else:
                     fx = np.asarray(fx, dtype=bool)
                     fixn = int(fx.sum()) if fx.size else -1
+                fixsum = -1
+                word_objs = smp.get("word") if isinstance(smp, dict) else None
+                if isinstance(word_objs, list) and word_objs:
+                    try:
+                        fixsum = int(sum(
+                            int(w.get("nFixations", 0)) for w in word_objs
+                            if isinstance(w, dict)))
+                    except (TypeError, ValueError):
+                        fixsum = -1
                 dur = -1.0
                 if args.reading_times is not None:
                     text = str(smp.get("content", "")).strip()
@@ -1842,7 +1867,9 @@ def main() -> None:
                              "wpairs": wpairs,
                              "ref": text_of(pair),
                              "ref_idx": corpus_index.get(text_of(pair)),
-                             "len": len(tokn), "fixn": fixn, "dur": dur})
+                             "cov": covv,
+                             "len": len(tokn), "fixn": fixn,
+                             "fixsum": fixsum, "dur": dur})
                 refs.append(text_of(pair))
         if cos_real is not None and len(rows) != len(cos_real):
             if args.word_drop > 0:
@@ -1885,6 +1912,38 @@ def main() -> None:
                     for group in sub.values():
                         group = np.array(group)
                         perm_map[group] = group[rs.permutation(len(group))]
+            elif args.shuffle_mode == "fixsum":
+                strata = {}
+                for i in idx:
+                    key = (rows[i]["len"], rows[i]["fixn"], rows[i]["fixsum"])
+                    strata.setdefault(key, []).append(i)
+                singles = []
+                for key, group in strata.items():
+                    if len(group) < 2 or key[1] < 0 or key[2] < 0:
+                        singles.extend(group)
+                    else:
+                        group = np.array(group)
+                        perm_map[group] = group[rs.permutation(len(group))]
+                if singles:
+                    # fall back to (length, fixated words), then length
+                    sub = {}
+                    for i in singles:
+                        sub.setdefault((rows[i]["len"], rows[i]["fixn"]),
+                                       []).append(i)
+                    still = []
+                    for group in sub.values():
+                        if len(group) < 2:
+                            still.extend(group)
+                            continue
+                        group = np.array(group)
+                        perm_map[group] = group[rs.permutation(len(group))]
+                    if still:
+                        sub2 = {}
+                        for i in still:
+                            sub2.setdefault(rows[i]["len"], []).append(i)
+                        for group in sub2.values():
+                            group = np.array(group)
+                            perm_map[group] = group[rs.permutation(len(group))]
             elif args.shuffle_mode == "duration":
                 if args.reading_times is None:
                     raise SystemExit("--shuffle-mode duration needs "
@@ -1926,12 +1985,30 @@ def main() -> None:
             else:
                 perm_map[idx] = np.array(idx)[rs.permutation(len(idx))]
 
+        count_map = np.arange(len(rows))
+        if args.count_source == "random":
+            rs_c = np.random.RandomState(args.seed + fold_id + 5000)
+            for idx in by_subj.values():
+                idx_arr = np.asarray(idx)
+                count_map[idx_arr] = idx_arr[rs_c.permutation(len(idx_arr))]
+
         ref_emb = unit(embedder.encode(refs).astype(np.float64))
         results = {}
         for tag in ("real", "shuf"):
             preds, idx_all, sem, ranks, word_ranks = [], [], [], [], []
             for i, row in enumerate(rows):
                 donor = perm_map[i] if tag == "shuf" else i
+                if args.count_source == "donor":
+                    count_len = float(rows[perm_map[i]]["len"])
+                elif args.count_source == "cross":
+                    count_idx = perm_map[i] if tag == "real" else i
+                    count_len = float(rows[count_idx]["len"])
+                elif args.count_source == "random":
+                    count_len = float(rows[count_map[i]]["len"])
+                elif args.count_source == "support":
+                    count_len = float(supp_len[row["subject"]])
+                else:
+                    count_len = float(rows[donor]["len"])
                 bag = rows[donor]["bag"]
                 ordv = rows[donor]["ord"]
                 otv = rows[donor]["ot"]
@@ -1947,11 +2024,11 @@ def main() -> None:
                         else cos_real[donor]))
                 if args.len_source == "eeg":
                     a_l, b_l = len_coef.get(row["subject"], (1.0, 0.0))
-                    L = a_l * float(rows[donor]["len"]) + b_l
+                    L = a_l * count_len + b_l
                     L = float(np.clip(L, 5.0, 60.0)) * args.len_scale
                 elif args.len_source == "blend":
                     a_l, b_l = len_coef.get(row["subject"], (1.0, 0.0))
-                    L = 0.5 * (a_l * float(rows[donor]["len"]) + b_l
+                    L = 0.5 * (a_l * count_len + b_l
                                + supp_len[row["subject"]]) * args.len_scale
                 else:
                     L = supp_len[row["subject"]] * args.len_scale
@@ -1993,7 +2070,15 @@ def main() -> None:
                 zp = (pen[pool] - pen[pool].mean()) / (pen[pool].std() + 1e-8)
                 zf = (zfreq[pool] - zfreq[pool].mean()) / (zfreq[pool].std() + 1e-8)
                 if args.decode == "f1":
-                    z1 = zscore(rows[donor]["f1"][pool])
+                    if args.count_source == "self" or args.f1_lenref > 0:
+                        f1_arr = rows[donor]["f1"]
+                    else:
+                        a_l, b_l = len_coef.get(row["subject"], (1.0, 0.0))
+                        denom = float(np.clip(
+                            a_l * count_len + b_l, 5.0, 60.0))
+                        cov_used = rows[i if tag == "real" else donor]["cov"]
+                        f1_arr = 2.0 * cov_used / (cand_len + denom)
+                    z1 = zscore(f1_arr[pool])
                     lam_r = reader_f1lam.get(row["subject"], args.f1_lambda)
                     zb = (1.0 - lam_r) * zb + lam_r * z1
                 if args.prior_only:

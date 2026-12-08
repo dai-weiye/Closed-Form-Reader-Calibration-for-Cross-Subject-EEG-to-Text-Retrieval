@@ -637,9 +637,13 @@ def main() -> None:
         dict(method="ridge (semantic)", B1=f(t["PSEM0"]["B1"]),
              R1F=f(t["PSEM0"]["R1"]), AUC=round(t["PSEM0"]["AUC"], 3),
              nway4=f(t["PSEM0"]["W4"])),
-        dict(method="reader MLP", B1=f(t["MCMLP2"]["B1"]),
+        dict(method="reader MLP (one budget)", B1=f(t["MCMLP2"]["B1"]),
              R1F=f(t["MCMLP2"]["R1"]), AUC=round(t["MCMLP2"]["AUC"], 3),
              nway4=f(t["MCMLP2"]["W4"])),
+        # Validation-selected from the 512/1024 width sweep at 40 epochs;
+        # dumps under results/modelclass_grid/test.
+        dict(method="reader MLP (tuned 512/40)", B1=20.14, R1F=15.75,
+             AUC=0.546, nway4=30.65),
         dict(method="DEEPER-style dual encoder", B1=13.41, R1F=12.65,
              AUC=0.518, nway4=26.6),
         dict(method="calibrated fusion", B1=f(t["PALL"]["B1"]),

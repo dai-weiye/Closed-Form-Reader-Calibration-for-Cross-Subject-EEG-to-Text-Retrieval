@@ -1,0 +1,40 @@
+#!/bin/zsh
+# Rerun the frontal duration controls with the full 12-reader reading-time file.
+set -e
+cd "$(dirname "$0")/.."
+export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
+
+KEEP26=$(python3 -c "import json;m=json.load(open('data/zuco_channel_masks.json'));d=set(m['frontal26']['indices']);print(','.join(str(i) for i in range(105) if i not in d))")
+KEEP16=$(python3 -c "import json;m=json.load(open('data/zuco_channel_masks.json'));d=set(m['frontal16']['indices']);print(','.join(str(i) for i in range(105) if i not in d))")
+
+OUT=results/artifact_controls
+LOGS=$OUT/rerun_logs
+mkdir -p "$LOGS"
+
+run() {
+  local tag=$1; shift
+  for f in 0 1 2 3 4 5; do
+    python scripts/wbag_decode.py --config configs/anchor_recipe.yaml \
+      --split test --folds "$f" --pool all --beta 0.85 \
+      --word-map support --test-support all \
+      --subj-norm --len-source eeg --len-scale 1.0 \
+      --order-weight 0.3 --order-window 1 --gamma 0.2 \
+      --decode f1 --f1-tau 0.05 --f1-lambda 0.6 \
+      "$@" --out-tag "_$tag" > "$LOGS/${tag}_fold${f}.log" 2>&1
+  done
+  mkdir -p "$OUT/$tag"
+  for f in 0 1 2 3 4 5; do
+    cp outputs/anchor_recipe/fold$f/*_${tag}.json "$OUT/$tag/fold$f.json"
+  done
+  echo "done $tag"
+}
+
+DUR=(--shuffle-mode duration --duration-bin 200 --reading-time-file data/reading_times.pkl)
+
+run FUS_DUR_FR26 --word-prior-alpha 0.5 --channel-keep "$KEEP26" "${DUR[@]}" &
+run A0_DUR_FR26 --channel-keep "$KEEP26" "${DUR[@]}" &
+wait
+run FUS_DUR_FR16 --word-prior-alpha 0.5 --channel-keep "$KEEP16" "${DUR[@]}" &
+run A0_DUR_FR16 --channel-keep "$KEEP16" "${DUR[@]}" &
+wait
+echo RERUN_DONE

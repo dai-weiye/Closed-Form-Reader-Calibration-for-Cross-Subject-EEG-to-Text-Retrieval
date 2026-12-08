@@ -1,0 +1,2 @@
+model,B1,R1F,paired_auc,shuffle_gap,readers
+Transformer shared (retrained),19.18,14.49,0.511,0.86,6

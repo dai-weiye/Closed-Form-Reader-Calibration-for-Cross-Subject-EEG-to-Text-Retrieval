@@ -1,0 +1,4 @@
+control,gap,auc,readers
+"trial-EEG, total fixation-count match",1.222,0.554,11
+"eye-movement-only, global shuffle",0.0,0.499,7
+"eye-movement-only, length-matched",0.0,0.5,7
