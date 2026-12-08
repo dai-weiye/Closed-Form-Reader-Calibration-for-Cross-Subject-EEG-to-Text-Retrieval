@@ -211,6 +211,65 @@ python scripts/calibration_overlap_analysis.py \
   --out results/json/calibration_overlap.json
 ```
 
+## External-encoder and cross-corpus audits
+
+### Frozen CBraMod on ZuCo
+
+```bash
+python scripts/cache_cbramod_features.py --npz <raw-window npz files>
+python scripts/dump_cbramod_word_embeddings.py --fold 0 --out results/cbramod_audit/cache/fold0.npz
+zsh scripts/run_cbramod_audit.sh     # six folds x global/length/reading-time donors
+python scripts/analyze_cbramod_audit.py   # results/final_tables/T45_cbramod_audit.csv
+```
+
+CBraMod (`braindecode/cbramod-pretrained`, pretrained on TUEG) is frozen and
+never trained on ZuCo. Weights are cached with the braindecode release; set
+`HF_HUB_OFFLINE=1` when the cache is already present.
+
+### ChineseEEG (non-ZuCo, non-English)
+
+Data: OpenNeuro `ds004952`, `derivatives/filtered_0.5_30`, session
+Little Prince, runs 1--7 (~12 GB), nine subjects. The protocol uses the runs
+that contain the derivative `ses-LittlePrince` session; per-run marker codes
+and word windows are recovered by the scripts below, and the aggregated
+numbers are in `results/final_tables/T48_chineseeeg_audit.csv`.
+
+The stimulus advances one highlighted character every 0.35 s and brackets
+each highlighted line with ROWS/ROWE triggers. The numeric trigger codes in
+the derivative `.vmrk` differ per run (6/5, 8/7, and 7/6 for runs 1--3;
+runs 4--7 are resolved by the same procedure), so
+`prepare_chineseeeg_text.py` infers the two codes from inter-marker gaps,
+discards everything before the first chapter marker, pairs the i-th ROWS with
+the i-th ROWE, and assigns each line `0.35*(n_nonpunct+1)` s. Word windows span
+0.35--1.4 s; punctuation is not highlighted and consumes no time.
+
+```bash
+# resumable 48-way downloader (Little Prince runs 1-7, ~12 GB)
+python scripts/fetch_chineseeeg.py 1,2,3,4,5,6,7
+
+# word features (128 channels x 6 bands = 768-d) and frozen CBraMod (200-d)
+python scripts/build_chineseeeg.py --subject sub-04 --runs 1,2,3,4,5,6,7   --out data/chineseeeg/features/feat_sub-04.npz
+python scripts/build_chineseeeg_cbramod.py --subject sub-04 --runs 1,2,3,4,5,6,7   --out data/chineseeeg/features_cbr/cbr_sub-04.npz
+
+# lambda and feature-variant selection by word top-1 (never by the audit)
+python scripts/eval_chineseeeg_cv.py
+
+# paired audit (word-bag and sentence-level semantic variants)
+python scripts/decode_chineseeeg.py --feats data/chineseeeg/features/feat_sub-*.npz   --center-pred --out-dir results/chineseeeg_audit
+python scripts/decode_chineseeeg_sem.py --feats data/chineseeeg/features/feat_sub-*.npz   --out-dir results/chineseeeg_sem
+```
+
+Maps are per-subject affine ridges to BGE sentence/word vectors
+(`BAAI/bge-small-zh-v1.5`); the support-mean predicted vector is removed
+before scoring, because without removal the subject-specific prior makes donor
+and real evidence nearly indistinguishable (the no-removal gaps lie between
+-0.26 and +0.10 R-1F). Folds are the seven text-disjoint
+runs (12,024 audited trials, banks of ~1,300 training sentences), and donors
+are matched on word count, character count, or drawn from the global pool.
+Significance is a trial-level paired t-test plus a subject-level sign test;
+with frozen CBraMod features the length-matched gap is +1.08 R-1F (9/9
+subjects, p = 3.9e-29) and the global gap +1.17 (p = 7.1e-33).
+
 ## Results files
 
 - `results/tables/T1_main_results.csv` through `T45_cbramod_audit.csv`:

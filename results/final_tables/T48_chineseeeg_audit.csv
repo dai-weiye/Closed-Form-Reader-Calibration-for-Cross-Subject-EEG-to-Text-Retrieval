@@ -1,0 +1,16 @@
+feature,donor,gap,folds_pos,conc,subjects,p_trial,real_r1,real_sem
+Word power,global,+0.598,7/7,0.519,9/9,3.9e-09,9.64,0.405
+Word power,len,+0.509,7/7,0.521,9/9,5.1e-07,9.64,0.405
+Word power,chars,+0.521,6/7,0.499,9/9,9.4e-07,9.64,0.405
+Baseline contrast,global,+0.484,5/7,0.516,8/9,4.5e-06,10.02,0.4096
+Baseline contrast,len,+0.562,7/7,0.516,8/9,8.8e-08,10.02,0.4096
+Baseline contrast,chars,+0.705,7/7,0.498,9/9,1.5e-10,10.02,0.4096
+CBraMod (frozen),global,+1.165,7/7,0.537,9/9,7.1e-33,9.7,0.4083
+CBraMod (frozen),len,+1.085,6/7,0.524,9/9,3.9e-29,9.7,0.4083
+CBraMod (frozen),chars,+1.105,7/7,0.507,9/9,1.5e-26,9.7,0.4083
+Semantic power,global,+0.181,6/7,0.52,8/9,3.3e-02,5.41,0.3275
+Semantic power,len,+0.406,6/7,0.516,8/9,1.9e-06,5.41,0.3275
+Semantic power,chars,+0.904,6/7,0.544,9/9,3.2e-25,5.41,0.3275
+Semantic CBraMod,global,+0.158,4/7,0.509,7/9,5.0e-02,4.66,0.295
+Semantic CBraMod,len,+0.411,6/7,0.517,8/9,4.5e-07,4.66,0.295
+Semantic CBraMod,chars,+1.360,7/7,0.571,9/9,4.1e-61,4.66,0.295
