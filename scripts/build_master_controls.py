@@ -113,12 +113,12 @@ def main() -> None:
         "\\begin{table*}[!t]",
         "\\centering",
         "\\footnotesize",
-        "\\caption{Paired real-minus-shuffled stemmed R-1F ($\\Delta$), pooled AUC, "
-        "and readers with AUC above 0.5 ($n$/12) under five donor controls. "
+        "\\caption{Paired real-minus-shuffled stemmed R-1F ($\\Delta$), pooled concordance, "
+        "and readers with concordance above 0.5 ($n$/12) under five donor controls. "
         "Length, fixation, and reading time (200-ms bins) match the donor on "
         "the named property; Strict keeps only the 611 trials whose reading-time "
         "stratum contains a donor. The text priors ignore EEG, so their real "
-        "and shuffled predictions tie (AUC~0.500). The fusion reaches the "
+        "and shuffled predictions tie (concordance 0.500). The fusion reaches the "
         "highest absolute overlap, but the trial-EEG variant has the larger "
         "and more stable paired gap, especially on the strict subset. The "
         "const.\\ length row replaces the trial length with the reader's "
@@ -133,8 +133,8 @@ def main() -> None:
         "& \\multicolumn{3}{c}{Strict} \\\\",
         "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}\\cmidrule(lr){8-10}"
         "\\cmidrule(lr){11-13}\\cmidrule(lr){14-16}",
-        "& $\\Delta$ & AUC & $n$ & $\\Delta$ & AUC & $n$ & $\\Delta$ & AUC & $n$ "
-        "& $\\Delta$ & AUC & $n$ & $\\Delta$ & AUC & $n$ \\\\",
+        "& $\\Delta$ & Conc. & $n$ & $\\Delta$ & Conc. & $n$ & $\\Delta$ & Conc. & $n$ "
+        "& $\\Delta$ & Conc. & $n$ & $\\Delta$ & Conc. & $n$ \\\\",
         "\\midrule",
     ]
     for label, tags in ROWS:

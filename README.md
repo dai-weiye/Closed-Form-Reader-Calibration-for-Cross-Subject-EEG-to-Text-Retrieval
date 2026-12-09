@@ -349,6 +349,19 @@ CBraMod length-matched gap is +1.05/+1.10 (6/7 folds each) and the global gap
 modes are available for the frozen CBraMod features in
 `data/chineseeeg/features7_cbr/`.
 
+### Strict reading-time subset across manifests
+
+```bash
+python scripts/analyze_strict_replication.py
+python scripts/build_strict_replication_table.py
+```
+
+Restricts the reading-time-matched contrast to trials whose 200-ms stratum
+contains a donor. The strict-only trial-EEG gap is +1.23 on ZuCo 1.0, +1.54
+on manifest 777 and +1.89 on manifest 2027; pooled over 18 folds it is +1.55
+[1.30,1.80] (18/18 folds, 11/12 readers, p=7.6e-6). The pooled +1.01 in the
+main text includes fallback strata. Summary: `T54_strict_replication.csv`.
+
 ## Results files
 
 - `results/tables/T1_main_results.csv` through `T51_retrieval_audit.csv`:

@@ -1,0 +1,5 @@
+scope,folds,strict_n,mean_gap,ci_lo,ci_hi,positive_folds,readers_pos,p,reader_ci_lo,reader_ci_hi
+pooled,18,1885,1.550,1.301,1.804,18,11,7.63e-06,0.534,0.570
+zuco1,6,611,1.226,,,6,,,
+split777,6,651,1.536,,,6,,,
+split2027,6,623,1.889,,,6,,,
