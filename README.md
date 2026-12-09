@@ -283,7 +283,7 @@ The trial-EEG endpoint (no support prior) is rerun on six folds with
 donors, and the reader MLP is audited under global, length-matched, and
 reading-time-matched donors. The reading-time-matched ridge gap is +0.21,
 +0.03, and +0.25 through K=10, +0.43 at K=20, +0.84 at K=50, and +1.01 at
-full calibration (concordance 0.553, 11/12 readers with a positive mean gap,
+full calibration (concordance 0.553, 12/12 readers above 0.5,
 subject-level p=5.2e-4). The MLP audit remains positive and significant under
 all three donors (+2.34, +1.07, +0.64; concordance 0.584, 0.561, 0.527;
 subject-level p=4.0e-7, 3.4e-5, 3.7e-3), so the paired profile is not specific
@@ -302,10 +302,52 @@ an InfoNCE loss over the ~425-sentence bank on the training readers, then
 fine-tuned on each test reader's support sentences. The absolute score is
 lower (10.96 stemmed R-1F), but every donor contrast is positive in 6/6
 folds: +1.68 under global donors (concordance 0.578, 12/12 readers), +0.93
-under length matching (0.537, 10/12), and +0.87 under reading-time matching
+under length matching (0.537, 11/12), and +0.87 under reading-time matching
 (0.536, 12/12; subject-level p=1.3e-4). Per-trial predictions are in
 `results/sent_retrieval/`, and the summary is
 `results/final_tables/T51_retrieval_audit.csv`.
+
+### Pretrained LM decoder under the audit
+
+```bash
+for f in 0 1 2 3 4 5; do
+  python scripts/train_lm_decoder_audit.py --fold $f
+done
+python scripts/analyze_retrieval_audit.py --dir outputs/lm_decoder \
+  --out results/final_tables/T52_lm_decoder_audit.csv
+```
+
+A frozen T5-small encoder-decoder is conditioned on eight continuous prefix
+embeddings from a Transformer adapter over the same frozen CBraMod features.
+The adapter is trained with token-level generation plus an InfoNCE term and
+fine-tuned on each test reader's support sentences; donors use the same
+reader-calibrated adapter. The global-donor gap is +0.65 R-1F (concordance
+0.542, 11/12 readers, 5/6 folds, p=0.014); the length-matched gap is +0.17
+and reading-time-matched -0.02. Because the language prior dominates
+generation, this endpoint is reported as a lower bound on the trial-specific
+signal. Per-fold generations are in `outputs/lm_decoder/`.
+
+### ChineseEEG centering sensitivity
+
+```bash
+python scripts/decode_chineseeeg.py --feats data/chineseeeg/features7/feat7_sub-*.npz \
+  --center-pred --center-mode first --out-dir results/chineseeeg_center_first
+python scripts/decode_chineseeeg.py --feats data/chineseeeg/features7/feat7_sub-*.npz \
+  --center-pred --center-mode last --out-dir results/chineseeeg_center_last
+python scripts/analyze_chineseeeg_audit.py --sets \
+  pow_all=results/chineseeeg_audit7 pow_first=results/chineseeeg_center_first \
+  pow_last=results/chineseeeg_center_last \
+  --out results/final_tables/T53_chineseeeg_centering.csv
+python scripts/build_chineseeeg_centering_table.py
+```
+
+`--center-mode first|last` re-estimates the support-mean centering vector from
+a single training run, testing whether the cross-corpus result depends on the
+all-run centering choice. With first/last single-run centering the frozen
+CBraMod length-matched gap is +1.05/+1.10 (6/7 folds each) and the global gap
++1.12/+1.13 (7/7); the spectral maps give +0.57/+0.44 on length. The same
+modes are available for the frozen CBraMod features in
+`data/chineseeeg/features7_cbr/`.
 
 ## Results files
 
@@ -333,6 +375,8 @@ under length matching (0.537, 10/12), and +0.87 under reading-time matching
   the three manifests (`T43_pooled_replication.csv`).
 - `results/final_tables/T51_retrieval_audit.csv`, `results/sent_retrieval/`; `scripts/train_retrieval_encoder.py`, `scripts/analyze_retrieval_audit.py`: end-to-end retrieval-trained encoder and its donor audit.
 - `results/final_tables/T49_calibration_budget.csv` and `T50_neural_baseline_audit.csv`; `scripts/run_audit_extensions.py`, `scripts/analyze_audit_extensions.py`, `scripts/build_calibration_budget_tables.py`: calibration-budget curve and reader-MLP donor audit.
+- `results/final_tables/T52_lm_decoder_audit.csv`, `results/lm_decoder/`; `scripts/train_lm_decoder_audit.py`: EEG-conditioned pretrained T5 decoder and its donor audit.
+- `results/final_tables/T53_chineseeeg_centering.csv`, `results/chineseeeg_centering/`; `scripts/build_chineseeeg_centering_table.py`: first/last-run centering sensitivity on ChineseEEG.
 - `results/cbramod_audit/`: six-fold word-map-only decodes for the frozen CBraMod
   audit and its spectral-ridge control under global, length-matched, and
   reading-time-matched donors; `cache/fold*.npz` holds the calibrated per-reader

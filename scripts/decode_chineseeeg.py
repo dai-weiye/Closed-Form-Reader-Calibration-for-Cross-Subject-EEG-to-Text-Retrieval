@@ -98,6 +98,9 @@ def main() -> None:
                     help="x=word window, b=pre-onset baseline, diff=x-b")
     ap.add_argument("--center-pred", action="store_true",
                     help="remove the subject's mean predicted vector")
+    ap.add_argument("--center-mode", default="all",
+                    choices=["all", "first", "last", "odd", "even"],
+                    help="training runs used to estimate the centering mean")
     ap.add_argument("--split", choices=["run", "sentence"], default="run")
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--min-words", type=int, default=3)
@@ -233,7 +236,19 @@ def main() -> None:
                     tr_idx = np.array([i for (ss, k), ii in grp.items()
                                        if ss == s and k in train_keys
                                        for i in ii])
-                    Pm = (((X[tr_idx] - mu) / sd) @ W + yb).mean(0)
+                    runs_present = sorted(set(run[tr_idx].tolist()))
+                    if args.center_mode == "first":
+                        use_runs = runs_present[:1]
+                    elif args.center_mode == "last":
+                        use_runs = runs_present[-1:]
+                    elif args.center_mode == "odd":
+                        use_runs = runs_present[::2]
+                    elif args.center_mode == "even":
+                        use_runs = runs_present[1::2]
+                    else:
+                        use_runs = runs_present
+                    use_idx = tr_idx[np.isin(run[tr_idx], use_runs)]
+                    Pm = (((X[use_idx] - mu) / sd) @ W + yb).mean(0)
                     P = P - Pm
                 P = unit(P)
                 ref = texts[k]

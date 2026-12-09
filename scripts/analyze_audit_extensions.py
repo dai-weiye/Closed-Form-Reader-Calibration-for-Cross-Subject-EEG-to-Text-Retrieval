@@ -84,12 +84,15 @@ def main():
         U = np.concatenate([x[4] for x in acc[tag]])
         delta = R - S
         by = defaultdict(list)
-        for u, v in zip(U, delta):
+        by_conc = defaultdict(list)
+        for u, v, sv in zip(U, delta, SR - SS):
             by[u].append(v)
+            by_conc[u].append(sv)
         m = np.array([np.mean(v) for v in by.values()])
         conc = float(((SR - SS) > 0).mean() + 0.5 * ((SR - SS) == 0).mean())
+        pos_conc = sum(1 for v in by_conc.values() if np.mean(v) > 0)
         return dict(real=R.mean(), shuf=S.mean(), gap=delta.mean(),
-                    conc=conc, pos=int((m > 0).sum()), nsub=len(m),
+                    conc=conc, pos=pos_conc, nsub=len(m),
                     p_trial=stats.ttest_1samp(delta, 0).pvalue,
                     p_sub=stats.ttest_1samp(m, 0).pvalue)
 

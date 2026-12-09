@@ -1,0 +1,4 @@
+donor,real,shuf,gap,conc,subjects,folds_pos,p_trial,p_sub
+global,16.8,16.15,0.65,0.542,11/12,5/6,3.9e-03,1.4e-02
+length,16.8,16.63,0.17,0.515,6/12,4/6,4.0e-01,3.1e-01
+duration,16.8,16.82,-0.02,0.493,6/12,3/6,9.1e-01,8.7e-01
